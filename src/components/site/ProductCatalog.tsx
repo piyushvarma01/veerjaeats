@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { BadgeCheck, Search, Package, ShoppingBag, Star, Truck, Zap } from "lucide-react";
 import { toast } from "sonner";
 
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart-context";
 import { inr } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
-import { swipeDirection } from "@/lib/catalog-selection";
+import { swipeDirection, isPhotoTap } from "@/lib/catalog-selection";
 import gheeJar from "@/assets/ghee-jar.jpg";
 import { SectionHeading } from "./Reveal";
 
@@ -270,6 +270,7 @@ function ProductCard({ product }: { product: CatalogProduct }) {
 }
 
 function ProductGallery({ images, name, slug }: { images: { url: string; alt: string }[]; name: string; slug: string }) {
+  const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [hovering, setHovering] = useState(false);
   const [manual, setManual] = useState(false);
@@ -288,28 +289,33 @@ function ProductGallery({ images, name, slug }: { images: { url: string; alt: st
       onPointerEnter={(e) => { if (e.pointerType === "mouse") setHovering(true); }}
       onPointerLeave={(e) => { if (e.pointerType === "mouse") { setHovering(false); setActive(0); } }}>
       <Link to="/product/$slug" params={{ slug }} className="block aspect-square w-full touch-pan-y overflow-hidden" aria-label={`Open ${name}`}
-        onPointerDown={(e) => {
+        onTouchStart={(e) => {
           suppressClick.current = false;
-          if (e.pointerType !== "mouse") {
-            gesture.current = { x: e.clientX, y: e.clientY };
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }
+          const touch = e.touches[0];
+          gesture.current = touch && e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
         }}
-        onPointerMove={(e) => {
-          if (gesture.current && swipeDirection(e.clientX - gesture.current.x, e.clientY - gesture.current.y)) suppressClick.current = true;
+        onTouchMove={(e) => {
+          const touch = e.touches[0];
+          if (gesture.current && touch && swipeDirection(touch.clientX - gesture.current.x, touch.clientY - gesture.current.y)) suppressClick.current = true;
         }}
-        onPointerUp={(e) => {
+        onTouchEnd={(e) => {
           const start = gesture.current;
           gesture.current = null;
-          if (!start) return;
-          const direction = swipeDirection(e.clientX - start.x, e.clientY - start.y);
+          const touch = e.changedTouches[0];
+          if (!start || !touch) return;
+          const direction = swipeDirection(touch.clientX - start.x, touch.clientY - start.y);
           if (direction) {
+            if (e.cancelable) e.preventDefault();
             suppressClick.current = true;
             setManual(true);
             setActive((i) => (i + direction + images.length) % images.length);
+          } else if (isPhotoTap(touch.clientX - start.x, touch.clientY - start.y)) {
+            if (e.cancelable) e.preventDefault();
+            suppressClick.current = true;
+            void navigate({ to: "/product/$slug", params: { slug } });
           }
         }}
-        onPointerCancel={() => { gesture.current = null; }}
+        onTouchCancel={() => { gesture.current = null; }}
         onClickCapture={(e) => { if (suppressClick.current) { e.preventDefault(); e.stopPropagation(); suppressClick.current = false; } }}>
         <div className="flex h-full transition-transform duration-500 ease-in-out motion-reduce:transition-none" style={{ transform: `translateX(-${active * 100}%)` }}>
           {images.map((image, i) => <div key={`${image.url}-${i}`} className="h-full w-full shrink-0 p-4" aria-hidden={i !== active}><img src={image.url} alt={image.alt || name} draggable={false} loading="lazy" width={2500} height={2500} className="h-full w-full select-none object-contain" /></div>)}

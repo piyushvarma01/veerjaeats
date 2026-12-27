@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/lib/cart-context";
 import { createOrder } from "@/lib/orders.functions";
+import { getCheckoutPaymentOptions } from "@/lib/storefront.functions";
 import { inr } from "@/lib/shop-data";
 
 const FIELDS = [
@@ -32,6 +34,8 @@ const FIELDS = [
 export function Checkout() {
   const { isCheckoutOpen, closeCheckout, items, subtotal, delivery, total, placeOrder } = useCart();
   const createOrderFn = useServerFn(createOrder);
+  const paymentOptionsFn = useServerFn(getCheckoutPaymentOptions);
+  const paymentOptions = useQuery({ queryKey: ["checkout-payment-options"], queryFn: () => paymentOptionsFn(), enabled: isCheckoutOpen, staleTime: 0 });
   const [submitting, setSubmitting] = useState(false);
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -48,6 +52,7 @@ export function Checkout() {
         city: String(data.get("city") ?? ""),
         state: String(data.get("state") ?? ""),
         pin: String(data.get("pin") ?? ""),
+        paymentMethod: "cod",
         items: items.map((item) => ({
           productId: item.productId, name: item.name, sizeId: item.sizeId,
           sizeLabel: item.sizeLabel, price: item.price, quantity: item.quantity,
@@ -169,16 +174,23 @@ export function Checkout() {
                     <dd>{inr(total)}</dd>
                   </div>
                 </dl>
+                <div className="mt-5 rounded-lg border border-border bg-card p-3">
+                  <h3 className="font-medium text-foreground">Payment method</h3>
+                  {paymentOptions.isLoading ? <p className="mt-2 text-sm text-muted-foreground">Loading payment options…</p>
+                    : paymentOptions.isError ? <p role="alert" className="mt-2 text-sm text-destructive">Could not load payment options. Please close checkout and try again.</p>
+                    : paymentOptions.data?.codEnabled ? <label className="mt-2 flex items-center gap-2 text-sm text-foreground"><input type="radio" name="paymentMethod" value="cod" checked readOnly /> Cash on delivery (COD)</label>
+                    : <p role="alert" className="mt-2 text-sm text-destructive">Ordering is temporarily unavailable. Please contact the store.</p>}
+                </div>
                 <Button
                   type="submit"
                   size="lg"
-                  disabled={items.length === 0 || submitting}
+                  disabled={items.length === 0 || submitting || paymentOptions.isFetching || !paymentOptions.data?.codEnabled}
                   className="mt-5 w-full bg-gradient-to-r from-gold to-gold-deep text-primary-foreground shadow-warm hover:opacity-95"
                 >
                   {submitting ? <><Loader2 className="animate-spin" /> Placing Order…</> : "Place Order"}
                 </Button>
                 <p className="mt-3 text-center text-[11px] text-muted-foreground">
-                  Cash on delivery & online payment options coming soon.
+                  Pay when your order arrives. Online payments are currently unavailable.
                 </p>
               </div>
             </form>

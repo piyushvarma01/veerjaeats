@@ -1,4 +1,5 @@
 import { Facebook, Instagram, Mail, MessageCircle, Phone, Youtube } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 const COLUMNS = [
   {
@@ -56,9 +57,9 @@ export function Footer({ logoUrl }: { logoUrl?: string | null }) {
             <ul className="mt-4 space-y-2.5 text-sm text-cream/70">
               {c.links.map((l) => (
                 <li key={l}>
-                  <a href="#home" className="transition-colors hover:text-gold">
+                  {l === "Shop" ? <Link to="/shop" className="transition-colors hover:text-gold">Shop</Link> : <a href="/#home" className="transition-colors hover:text-gold">
                     {l}
-                  </a>
+                  </a>}
                 </li>
               ))}
             </ul>

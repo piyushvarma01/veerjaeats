@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { homepageProducts, swipeDirection } from "./catalog-selection.ts";
+import { homepageProducts, swipeDirection, isPhotoTap } from "./catalog-selection.ts";
 
 describe("Homepage selection", () => {
   const checked = { id: "selected", show_on_homepage: true, is_active: true };
@@ -33,4 +33,10 @@ test("horizontal swipe changes photo in either direction", () => {
 test("tap and vertical page scrolling do not change photos", () => {
   expect(swipeDirection(5, 4)).toBe(0);
   expect(swipeDirection(50, 100)).toBe(0);
+});
+
+test("a tap opens the product but a swipe or scroll does not", () => {
+  expect(isPhotoTap(2, 3)).toBe(true);
+  expect(isPhotoTap(-100, 3)).toBe(false);
+  expect(isPhotoTap(3, 100)).toBe(false);
 });

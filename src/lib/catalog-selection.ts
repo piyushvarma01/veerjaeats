@@ -13,3 +13,7 @@ export function swipeDirection(dx: number, dy: number): -1 | 0 | 1 {
   if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.25) return 0;
   return dx < 0 ? 1 : -1;
 }
+
+export function isPhotoTap(dx: number, dy: number) {
+  return Math.abs(dx) < 10 && Math.abs(dy) < 10;
+}

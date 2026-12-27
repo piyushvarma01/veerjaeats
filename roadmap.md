@@ -10,6 +10,6 @@
 - [x] Correct bottom banner text and shop-button contrast in both themes.
 - [ ] Settings section with main features + privacy system (awaiting store details and privacy requirements).
 
-- [ ] Light-only storefront, mobile card photo swipe, and homepage product/variant checkboxes with full Shop page.
+- [x] Light-only storefront, mobile card photo swipe, and homepage product/variant checkboxes with full Shop page.
 
-- [ ] Admin Razorpay setup, PhonePe/UPI support, and payment-method controls (awaiting secure service connection).
+- [x] Admin payment-method controls with only COD enabled now; online service connection deferred by owner request.

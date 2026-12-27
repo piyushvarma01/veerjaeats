@@ -78,6 +78,12 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(async (
   }
 });
 
+export const getCheckoutPaymentOptions = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient().from("payment_settings").select("cod_enabled").eq("id", true).single();
+  if (error) throw new Error("Could not load payment options. Please try again.");
+  return { codEnabled: data.cod_enabled };
+});
+
 export const getGalleryImages = createServerFn({ method: "GET" }).handler(async () => {
   try {
     const { data, error } = await publicClient()

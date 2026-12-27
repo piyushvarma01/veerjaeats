@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireCod } from "./payment-methods";
 
 const itemSchema = z.object({
   productId: z.string().min(1), name: z.string().min(1), sizeId: z.string().min(1),
@@ -10,12 +11,16 @@ const checkoutSchema = z.object({
   fullName: z.string().trim().min(2).max(100), email: z.string().trim().email().max(255), mobile: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
   address: z.string().min(5).max(300), city: z.string().min(2).max(80), state: z.string().min(2).max(80),
   pin: z.string().trim().regex(/^\d{6}$/, "Enter a valid 6-digit PIN code"), items: z.array(itemSchema).min(1).max(20),
+  paymentMethod: z.literal("cod").default("cod"),
 });
 
 export const createOrder = createServerFn({ method: "POST" })
   .inputValidator((input) => checkoutSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: paymentSettings, error: paymentError } = await supabaseAdmin.from("payment_settings").select("cod_enabled").eq("id", true).single();
+    if (paymentError) throw new Error("Could not verify payment availability. Please try again.");
+    requireCod(paymentSettings.cod_enabled, data.paymentMethod);
     // Link the order to the signed-in customer, verified from their session token.
     let userId: string | null = null;
     const { getRequest } = await import("@tanstack/react-start/server");
@@ -44,6 +49,7 @@ export const createOrder = createServerFn({ method: "POST" })
     if (customerError || !customer) throw customerError ?? new Error("Could not create customer");
     const { data: order, error: orderError } = await supabaseAdmin.from("orders").insert({
       order_number: orderNumber, customer_id: customer.id, subtotal, delivery: 0, total: subtotal, user_id: userId,
+      payment_method: "Cash on delivery",
     }).select("id").single();
     if (orderError || !order) throw orderError ?? new Error("Could not create order");
     const { error: itemsError } = await supabaseAdmin.from("order_items").insert(items.map((item) => ({

@@ -28,6 +28,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -68,6 +69,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -105,6 +107,7 @@ export type Database = {
           state: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           city: string
@@ -142,6 +145,7 @@ export type Database = {
           storage_path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string
           created_at?: string
@@ -177,6 +181,7 @@ export type Database = {
           size_label: string
           unit_cost: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -226,6 +231,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string
           created_at?: string
@@ -276,6 +282,7 @@ export type Database = {
           updated_at: string
           variant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           alt_text?: string
           created_at?: string
@@ -330,6 +337,7 @@ export type Database = {
           stock: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cost_price?: number
           created_at?: string
@@ -392,6 +400,7 @@ export type Database = {
           updated_at: string
           weight: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           created_at?: string
@@ -459,6 +468,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string
           created_at?: string
@@ -490,6 +500,7 @@ export type Database = {
           sort_order: number
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -530,6 +541,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           city?: string
           created_at?: string
@@ -582,6 +594,7 @@ export type Database = {
           storage_path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alt_text?: string
           created_at?: string
@@ -607,6 +620,7 @@ export type Database = {
           logo_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -628,6 +642,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string

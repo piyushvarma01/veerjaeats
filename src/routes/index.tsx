@@ -7,7 +7,8 @@ import { SiteImagesProvider } from "@/lib/site-images";
 import { Header } from "@/components/site/Header";
 import { Hero } from "@/components/site/Hero";
 import { Benefits } from "@/components/site/Benefits";
-import { ProductSection } from "@/components/site/ProductSection";
+import { Link } from "@tanstack/react-router";
+import { homepageProducts } from "@/lib/catalog-selection";
 import { ProductCatalog } from "@/components/site/ProductCatalog";
 import { WhyUs } from "@/components/site/WhyUs";
 import { Process } from "@/components/site/Process";
@@ -79,6 +80,7 @@ function Index() {
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const { data: gallery } = useSuspenseQuery(galleryQuery);
   const { data: siteImages } = useSuspenseQuery(siteImagesQuery);
+  const selectedProducts = homepageProducts(products);
   return (
     <SiteImagesProvider images={siteImages}>
     <CartProvider>
@@ -88,7 +90,8 @@ function Index() {
         <main>
           <Hero />
           <Benefits />
-          {products.length > 0 ? <ProductCatalog products={products} /> : <ProductSection />}
+          <ProductCatalog products={selectedProducts} />
+          <div className="pb-10 text-center"><Link to="/shop" className="inline-flex rounded-lg bg-primary px-6 py-3 font-medium text-primary-foreground">Browse all products in Shop</Link></div>
           <WhyUs />
           <Process />
           <Showcase images={gallery} />

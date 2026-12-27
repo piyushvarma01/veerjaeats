@@ -11,7 +11,7 @@
 - Admin panel screens live in src/components/admin/ as reusable panels; the admin route only handles layout and navigation. Why: keeps the route small and makes it easy to add sections.
 - Admin navigation uses a scrollable flex sidebar and account actions are rendered by the Settings panel independently of content loading. Why: prevents short-screen overlap and keeps session controls available on content errors.
 
-- Storefront theme is controlled by the header and persisted under veerja-theme; semantic tokens supply both modes. Why: keeps the sun/moon switch consistent across page sections.
+- The app always renders in light mode and clears the retired theme preference at the root. Why: prevents old saved dark-mode settings from overriding the storefront requirement.
 - Catalog discovery filters published products in the browser using dynamic category metadata and pantry-group aliases. Why: supports named pantry groups without changing admin-managed categories.
 - Product uploads persist the selected variant on image records and validate product ownership; storefront galleries use only that variant's photos plus shared photos. Why: prevents photos leaking between pack sizes.
 - Review photos/videos live in the private review-media bucket under the uploader's user-id folder; the public media route serves only files of approved reviews. Why: pending/rejected uploads must never leak.

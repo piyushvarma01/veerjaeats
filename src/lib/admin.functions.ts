@@ -88,6 +88,7 @@ const variantInput = z.object({
   discount: z.number().min(0).max(90),
   stock: z.number().int().min(0),
   cost: z.number().int().min(0).default(0),
+  showOnHomepage: z.boolean().default(false),
 });
 
 const productImageUrl = z
@@ -117,6 +118,7 @@ const productFields = {
   tags: z.array(z.string().trim().min(1).max(40)).max(20),
   imageUrl: productImageUrl,
   active: z.boolean(),
+  showOnHomepage: z.boolean().default(false),
   featured: z.boolean(),
   bestseller: z.boolean(),
   newArrival: z.boolean(),
@@ -145,7 +147,7 @@ export const mutationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("productFlags"), id: z.string().uuid(), featured: z.boolean(), bestseller: z.boolean(), newArrival: z.boolean() }),
   z.object({ action: z.literal("duplicateProduct"), id: z.string().uuid() }),
   z.object({ action: z.literal("reorderProducts"), ids: z.array(z.string().uuid()).max(200) }),
-  z.object({ action: z.literal("updateVariant"), id: z.string().uuid(), price: z.number().int().min(0), mrp: z.number().int().min(0), stock: z.number().int().min(0), active: z.boolean(), cost: z.number().int().min(0).optional() }),
+  z.object({ action: z.literal("updateVariant"), id: z.string().uuid(), price: z.number().int().min(0), mrp: z.number().int().min(0), stock: z.number().int().min(0), active: z.boolean(), showOnHomepage: z.boolean().optional(), cost: z.number().int().min(0).optional() }),
   z.object({ action: z.literal("addReel"), title: z.string().min(2).max(120), mediaUrl: z.string().url(), caption: z.string().max(500), published: z.boolean() }),
   z.object({ action: z.literal("toggleReel"), id: z.string().uuid(), value: z.boolean() }),
   z.object({ action: z.literal("deleteReel"), id: z.string().uuid() }),
@@ -183,7 +185,7 @@ function sellingPrice(mrp: number, discount: number) {
 type ProductFieldValues = {
   name: string; shortName: string; slug: string; sku: string; categoryId: string | null;
   shortDescription: string; description: string; weight: string; tags: string[]; imageUrl: string;
-  active: boolean; featured: boolean; bestseller: boolean; newArrival: boolean;
+  active: boolean; showOnHomepage: boolean; featured: boolean; bestseller: boolean; newArrival: boolean;
   seoTitle: string; seoDescription: string; seoKeywords: string;
 };
 
@@ -192,7 +194,7 @@ function productRow(data: ProductFieldValues) {
     name: data.name, short_name: data.shortName, slug: data.slug, sku: data.sku,
     category_id: data.categoryId, short_description: data.shortDescription, description: data.description,
     weight: data.weight, tags: data.tags, image_url: data.imageUrl || null, is_active: data.active,
-    is_featured: data.featured, is_bestseller: data.bestseller, is_new_arrival: data.newArrival,
+    show_on_homepage: data.showOnHomepage, is_featured: data.featured, is_bestseller: data.bestseller, is_new_arrival: data.newArrival,
     seo_title: data.seoTitle, seo_description: data.seoDescription, seo_keywords: data.seoKeywords,
   };
 }
@@ -276,7 +278,7 @@ export const mutateAdminData = createServerFn({ method: "POST" })
       result = { error: null };
     } else if (data.action === "updateVariant") {
       if (data.mrp < data.price) throw new Error("List price must be at least the selling price");
-      result = await db.from("product_variants").update({ price: data.price, mrp: data.mrp, stock: data.stock, is_active: data.active, ...(data.cost !== undefined ? { cost_price: data.cost } : {}) }).eq("id", data.id);
+      result = await db.from("product_variants").update({ price: data.price, mrp: data.mrp, stock: data.stock, is_active: data.active, ...(data.showOnHomepage !== undefined ? { show_on_homepage: data.showOnHomepage } : {}), ...(data.cost !== undefined ? { cost_price: data.cost } : {}) }).eq("id", data.id);
     } else if (data.action === "addReel") result = await db.from("reels").insert({ title: data.title, media_url: data.mediaUrl, caption: data.caption, is_published: data.published });
     else if (data.action === "toggleReel") result = await db.from("reels").update({ is_published: data.value }).eq("id", data.id);
     else if (data.action === "deleteReel") result = await db.from("reels").delete().eq("id", data.id);
@@ -285,7 +287,7 @@ export const mutateAdminData = createServerFn({ method: "POST" })
       if (error) throw error;
       result = await db.from("product_variants").insert(data.variants.map((variant, index) => ({
         product_id: created.id, sku: variant.sku, label: variant.label, mrp: variant.mrp,
-        price: sellingPrice(variant.mrp, variant.discount), stock: variant.stock, sort_order: index, cost_price: variant.cost,
+        price: sellingPrice(variant.mrp, variant.discount), stock: variant.stock, sort_order: index, cost_price: variant.cost, show_on_homepage: variant.showOnHomepage,
       })));
       if (result.error) {
         await db.from("products").delete().eq("id", created.id);
@@ -302,7 +304,7 @@ export const mutateAdminData = createServerFn({ method: "POST" })
     } else if (data.action === "addVariant") {
       result = await db.from("product_variants").insert({
         product_id: data.productId, sku: data.sku, label: data.label, mrp: data.mrp,
-        price: sellingPrice(data.mrp, data.discount), stock: data.stock, cost_price: data.cost,
+        price: sellingPrice(data.mrp, data.discount), stock: data.stock, cost_price: data.cost, show_on_homepage: data.showOnHomepage,
       });
     } else if (data.action === "deleteVariant") result = await db.from("product_variants").delete().eq("id", data.id);
     else if (data.action === "addProductImages") {

@@ -270,6 +270,34 @@ export type Database = {
           },
         ]
       }
+      payment_settings: {
+        Row: {
+          cards_enabled: boolean
+          cod_enabled: boolean
+          id: boolean
+          netbanking_enabled: boolean
+          upi_enabled: boolean
+          wallets_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          cards_enabled?: boolean
+          cod_enabled?: boolean
+          id?: boolean
+          netbanking_enabled?: boolean
+          upi_enabled?: boolean
+          wallets_enabled?: boolean
+        }
+        Update: {
+          cards_enabled?: boolean
+          cod_enabled?: boolean
+          id?: boolean
+          netbanking_enabled?: boolean
+          upi_enabled?: boolean
+          wallets_enabled?: boolean
+        }
+        Relationships: []
+      }
       product_images: {
         Row: {
           alt_text: string
@@ -332,6 +360,7 @@ export type Database = {
           mrp: number
           price: number
           product_id: string
+          show_on_homepage: boolean
           sku: string
           sort_order: number
           stock: number
@@ -347,6 +376,7 @@ export type Database = {
           mrp: number
           price: number
           product_id: string
+          show_on_homepage?: boolean
           sku: string
           sort_order?: number
           stock?: number
@@ -361,6 +391,7 @@ export type Database = {
           mrp?: number
           price?: number
           product_id?: string
+          show_on_homepage?: boolean
           sku?: string
           sort_order?: number
           stock?: number
@@ -393,6 +424,7 @@ export type Database = {
           seo_title: string
           short_description: string
           short_name: string
+          show_on_homepage: boolean
           sku: string
           slug: string
           sort_order: number
@@ -417,6 +449,7 @@ export type Database = {
           seo_title?: string
           short_description?: string
           short_name: string
+          show_on_homepage?: boolean
           sku?: string
           slug: string
           sort_order?: number
@@ -440,6 +473,7 @@ export type Database = {
           seo_title?: string
           short_description?: string
           short_name?: string
+          show_on_homepage?: boolean
           sku?: string
           slug?: string
           sort_order?: number

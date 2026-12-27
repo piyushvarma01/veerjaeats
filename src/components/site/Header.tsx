@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Menu, Moon, ShoppingBag, Sun, User, X } from "lucide-react";
+import { Menu, ShoppingBag, User, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { Link } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart-context";
@@ -21,22 +22,6 @@ export function Header({ logoUrl }: { logoUrl?: string | null }) {
 
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem("veerja-theme");
-    const enabled = saved === "dark";
-    setDark(enabled);
-    document.documentElement.classList.toggle("dark", enabled);
-  }, []);
-
-  const toggleTheme = () => {
-    const enabled = !dark;
-    setDark(enabled);
-    document.documentElement.classList.toggle("dark", enabled);
-    localStorage.setItem("veerja-theme", enabled ? "dark" : "light");
-  };
-
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
@@ -54,7 +39,7 @@ export function Header({ logoUrl }: { logoUrl?: string | null }) {
       )}
     >
       <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-4">
-        <a href="#home" className="flex min-w-0 items-center gap-2.5">
+        <a href="/#home" className="flex min-w-0 items-center gap-2.5">
           {logoUrl ? (
             <img src={logoUrl} alt="Veerja Eats" className="h-11 w-auto max-w-44 object-contain" />
           ) : (
@@ -75,10 +60,11 @@ export function Header({ logoUrl }: { logoUrl?: string | null }) {
         </a>
 
         <nav className="hidden justify-center gap-6 lg:flex">
+          <Link to="/shop" className="text-sm font-medium text-foreground/75 hover:text-brown">Shop</Link>
           {LINKS.map((l) => (
             <a
               key={l.href}
-              href={l.href}
+              href={`/${l.href}`}
               className="relative text-sm font-medium text-foreground/75 transition-colors after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all hover:text-brown hover:after:w-full"
             >
               {l.label}
@@ -90,16 +76,6 @@ export function Header({ logoUrl }: { logoUrl?: string | null }) {
           <a href="/account" aria-label="My account and orders" title="My account" className="grid h-10 w-10 place-items-center rounded-md text-foreground hover:bg-accent">
             <User className="h-5 w-5" />
           </a>
-          <Button size="icon" variant="ghost" onClick={toggleTheme}
-            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-            title={dark ? "Switch to light mode" : "Switch to dark mode"}
-            className="relative h-10 w-16 rounded-full border border-border bg-secondary text-foreground">
-            <Sun className="absolute left-2 h-4 w-4" />
-            <Moon className="absolute right-2 h-4 w-4" />
-            <span className={cn("absolute top-1 h-8 w-8 rounded-full bg-card shadow-sm transition-transform motion-reduce:transition-none", dark ? "translate-x-3" : "-translate-x-3")}>
-              {dark ? <Moon className="m-2 h-4 w-4" /> : <Sun className="m-2 h-4 w-4" />}
-            </span>
-          </Button>
           <Button
             variant="ghost"
             onClick={openCart}
@@ -125,7 +101,7 @@ export function Header({ logoUrl }: { logoUrl?: string | null }) {
             asChild
             className="hidden bg-gradient-to-r from-gold to-gold-deep text-primary-foreground shadow-warm hover:opacity-95 sm:inline-flex"
           >
-            <a href="#our-ghee">Shop Now</a>
+            <Link to="/shop">Shop Now</Link>
           </Button>
           <Button
             variant="ghost"
@@ -148,10 +124,11 @@ export function Header({ logoUrl }: { logoUrl?: string | null }) {
             className="overflow-hidden border-t border-border bg-background/95 backdrop-blur-xl lg:hidden"
           >
             <div className="flex flex-col px-4 py-2 sm:px-6">
+              <Link to="/shop" onClick={() => setOpen(false)} className="border-b border-border/60 py-3 text-sm font-medium text-foreground/80">Shop</Link>
               {LINKS.map((l) => (
                 <a
                   key={l.href}
-                  href={l.href}
+                  href={`/${l.href}`}
                   onClick={() => setOpen(false)}
                   className="border-b border-border/60 py-3 text-sm font-medium text-foreground/80 last:border-0"
                 >

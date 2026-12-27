@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -163,8 +164,8 @@ function ProductList({ products, categories, mutate, onEdit }: { products: Admin
   );
 }
 
-type VariantDraft = { label: string; sku: string; mrp: string; discount: string; stock: string; cost?: string };
-const emptyVariant: VariantDraft = { label: "", sku: "", mrp: "", discount: "0", stock: "0" };
+type VariantDraft = { label: string; sku: string; mrp: string; discount: string; stock: string; cost?: string; showOnHomepage: boolean };
+const emptyVariant: VariantDraft = { label: "", sku: "", mrp: "", discount: "0", stock: "0", showOnHomepage: false };
 const discountOf = (mrp: number, price: number) => (mrp > 0 ? Math.max(0, Math.round(((mrp - price) / mrp) * 100)) : 0);
 const priceFrom = (d: VariantDraft) => Math.max(0, Math.round((Number(d.mrp) || 0) * (1 - (Number(d.discount) || 0) / 100)));
 
@@ -175,6 +176,7 @@ function ProductEditor({ product, categories, mutate, onClose, onCreated }: {
     name: product?.name ?? "", shortName: product?.short_name ?? "", slug: product?.slug ?? "", sku: product?.sku ?? "",
     categoryId: product?.category_id ?? null as string | null, shortDescription: product?.short_description ?? "",
     description: product?.description ?? "", weight: product?.weight ?? "", tags: (product?.tags ?? []).join(", "),
+    showOnHomepage: product?.show_on_homepage ?? false,
     featured: product?.is_featured ?? false, bestseller: product?.is_bestseller ?? false, newArrival: product?.is_new_arrival ?? false,
     seoTitle: product?.seo_title ?? "", seoDescription: product?.seo_description ?? "", seoKeywords: product?.seo_keywords ?? "",
   });
@@ -200,14 +202,14 @@ function ProductEditor({ product, categories, mutate, onClose, onCreated }: {
       name: f.name.trim(), shortName: (f.shortName || f.name).trim().slice(0, 60), slug: slugify(f.slug || f.name), sku: f.sku.trim(),
       categoryId: f.categoryId, shortDescription: f.shortDescription.trim(), description: f.description.trim(), weight: f.weight.trim(),
       tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 20), imageUrl: primaryUrl, active,
-      featured: f.featured, bestseller: f.bestseller, newArrival: f.newArrival,
+      showOnHomepage: f.showOnHomepage, featured: f.featured, bestseller: f.bestseller, newArrival: f.newArrival,
       seoTitle: f.seoTitle.trim(), seoDescription: f.seoDescription.trim(), seoKeywords: f.seoKeywords.trim(),
     };
     const res = product
       ? await mutate({ action: "editProduct", id: product.id, ...fields })
       : await mutate({
         action: "addProduct", ...fields,
-        variants: variants.map((v, i) => ({ label: v.label.trim(), sku: v.sku.trim().length >= 2 ? v.sku.trim() : `${(f.sku.trim() || slugify(f.name).slice(0, 14)).toUpperCase()}-${i + 1}${Date.now().toString().slice(-3)}`, mrp: Number(v.mrp) || 0, discount: Number(v.discount) || 0, stock: Number(v.stock) || 0, cost: Number(v.cost) || 0 })),
+        variants: variants.map((v, i) => ({ label: v.label.trim(), sku: v.sku.trim().length >= 2 ? v.sku.trim() : `${(f.sku.trim() || slugify(f.name).slice(0, 14)).toUpperCase()}-${i + 1}${Date.now().toString().slice(-3)}`, mrp: Number(v.mrp) || 0, discount: Number(v.discount) || 0, stock: Number(v.stock) || 0, cost: Number(v.cost) || 0, showOnHomepage: v.showOnHomepage })),
         images: [...draftImages].sort((a, b) => Number(b.primary) - Number(a.primary)).map((i) => ({ imageUrl: i.url, altText: i.alt })),
       });
     setSaving(false);
@@ -268,6 +270,10 @@ function ProductEditor({ product, categories, mutate, onClose, onCreated }: {
         </TabsList>
 
         <TabsContent value="basic" className="mt-6 grid gap-4 lg:grid-cols-2">
+          <div className="rounded-lg border border-border p-4 lg:col-span-2">
+            <div className="flex items-center gap-3"><Checkbox id="pe-homepage" checked={f.showOnHomepage} onCheckedChange={(v) => set("showOnHomepage", v === true)} /><Label htmlFor="pe-homepage">Show product on homepage</Label></div>
+            <p className="mt-2 text-xs text-muted-foreground">Also tick the pack sizes to display under Pricing & stock. Unticked products and sizes stay in Shop only.</p>
+          </div>
           {field("pe-name", "Product name", <Input id="pe-name" value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Organic Groundnut Oil" />)}
           {field("pe-short", "Short name", <Input id="pe-short" value={f.shortName} onChange={(e) => set("shortName", e.target.value)} placeholder="Groundnut Oil" />, "Used in the cart and small spaces")}
           {field("pe-sku", "Product SKU", <Input id="pe-sku" value={f.sku} onChange={(e) => set("sku", e.target.value)} placeholder="VE-GNO" />)}
@@ -338,11 +344,12 @@ function ProductEditor({ product, categories, mutate, onClose, onCreated }: {
 
 function VariantFields({ value, onChange, idPrefix }: { value: VariantDraft; onChange: (next: VariantDraft) => void; idPrefix: string }) {
   const price = priceFrom(value); const discount = Number(value.discount) || 0;
-  const input = (key: keyof VariantDraft, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const input = (key: Exclude<keyof VariantDraft, "showOnHomepage">, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div><Label htmlFor={`${idPrefix}-${key}`} className="text-xs">{label}</Label><Input id={`${idPrefix}-${key}`} value={value[key] ?? ""} onChange={(e) => onChange({ ...value, [key]: e.target.value })} {...props} /></div>
   );
   return (
     <div className="grid gap-3 sm:grid-cols-3">
+      <div className="flex items-center gap-3 sm:col-span-3"><Checkbox id={`${idPrefix}-homepage`} checked={value.showOnHomepage} onCheckedChange={(v) => onChange({ ...value, showOnHomepage: v === true })} /><Label htmlFor={`${idPrefix}-homepage`}>Show this pack size on homepage</Label></div>
       {input("label", "Pack size", { placeholder: "500 ml" })}
       {input("sku", "SKU", { placeholder: "VE-A2-500" })}
       {input("mrp", "MRP (₹)", { type: "number", min: 1 })}
@@ -355,9 +362,9 @@ function VariantFields({ value, onChange, idPrefix }: { value: VariantDraft; onC
 }
 
 function VariantEditor({ variant, mutate }: { variant: AdminProduct["product_variants"][number]; mutate: Mutate }) {
-  const [d, setD] = useState<VariantDraft>({ label: variant.label, sku: variant.sku, mrp: String(variant.mrp), discount: String(discountOf(variant.mrp, variant.price)), stock: String(variant.stock), cost: String(variant.cost_price ?? 0) });
+  const [d, setD] = useState<VariantDraft>({ label: variant.label, sku: variant.sku, mrp: String(variant.mrp), discount: String(discountOf(variant.mrp, variant.price)), stock: String(variant.stock), cost: String(variant.cost_price ?? 0), showOnHomepage: variant.show_on_homepage });
   const price = priceFrom(d);
-  const save = (active: boolean) => void mutate({ action: "updateVariant", id: variant.id, price, mrp: Number(d.mrp) || 0, stock: Number(d.stock) || 0, active, cost: Number(d.cost) || 0 });
+  const save = (active: boolean) => void mutate({ action: "updateVariant", id: variant.id, price, mrp: Number(d.mrp) || 0, stock: Number(d.stock) || 0, active, showOnHomepage: d.showOnHomepage, cost: Number(d.cost) || 0 });
   return (
     <div className="rounded-lg border border-border bg-background p-4">
       <div className="flex items-center justify-between gap-2">
@@ -369,6 +376,7 @@ function VariantEditor({ variant, mutate }: { variant: AdminProduct["product_var
           </Confirm>
         </div>
       </div>
+      <div className="mt-3 flex items-center gap-3"><Checkbox id={`ve-${variant.id}-homepage`} checked={d.showOnHomepage} onCheckedChange={(v) => setD({ ...d, showOnHomepage: v === true })} /><Label htmlFor={`ve-${variant.id}-homepage`}>Show this pack size on homepage</Label></div>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div><Label className="text-xs">MRP</Label><Input type="number" value={d.mrp} onChange={(e) => setD({ ...d, mrp: e.target.value })} /></div>
         <div><Label className="text-xs">Discount %</Label><Input type="number" min={0} max={90} value={d.discount} onChange={(e) => setD({ ...d, discount: e.target.value })} /></div>
@@ -391,7 +399,7 @@ function AddVariant({ productId, mutate }: { productId: string; mutate: Mutate }
     <div className="rounded-lg border border-border bg-background p-4 lg:col-span-3">
       <VariantFields idPrefix={`av-${productId}`} value={d} onChange={setD} />
       <div className="mt-3 flex gap-2">
-        <Button size="sm" onClick={async () => { const r = await mutate({ action: "addVariant", productId, label: d.label.trim(), sku: d.sku.trim(), mrp: Number(d.mrp) || 0, discount: Number(d.discount) || 0, stock: Number(d.stock) || 0, cost: Number(d.cost) || 0 }); if (r?.ok) { setD({ ...emptyVariant }); setOpen(false); } }}>Save pack size</Button>
+        <Button size="sm" onClick={async () => { const r = await mutate({ action: "addVariant", productId, label: d.label.trim(), sku: d.sku.trim(), mrp: Number(d.mrp) || 0, discount: Number(d.discount) || 0, stock: Number(d.stock) || 0, cost: Number(d.cost) || 0, showOnHomepage: d.showOnHomepage }); if (r?.ok) { setD({ ...emptyVariant }); setOpen(false); } }}>Save pack size</Button>
         <Button size="sm" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, Search, Package, ShoppingBag, Star, Truck, Zap } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart-context";
 import { inr } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
+import { swipeDirection } from "@/lib/catalog-selection";
 import gheeJar from "@/assets/ghee-jar.jpg";
 import { SectionHeading } from "./Reveal";
 
@@ -271,27 +272,53 @@ function ProductCard({ product }: { product: CatalogProduct }) {
 function ProductGallery({ images, name, slug }: { images: { url: string; alt: string }[]; name: string; slug: string }) {
   const [active, setActive] = useState(0);
   const [hovering, setHovering] = useState(false);
+  const [manual, setManual] = useState(false);
+  const gesture = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
 
   useEffect(() => {
-    if (!hovering || images.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (manual || !hovering || images.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setActive((i) => (i + 1) % images.length);
     const timer = setInterval(() => setActive((i) => (i + 1) % images.length), 1200);
     return () => clearInterval(timer);
-  }, [hovering, images.length]);
+  }, [hovering, manual, images.length]);
 
   return (
     <div
       onPointerEnter={(e) => { if (e.pointerType === "mouse") setHovering(true); }}
       onPointerLeave={(e) => { if (e.pointerType === "mouse") { setHovering(false); setActive(0); } }}>
-      <Link to="/product/$slug" params={{ slug }} className="block aspect-square w-full overflow-hidden" aria-label={`Open ${name}`}>
+      <Link to="/product/$slug" params={{ slug }} className="block aspect-square w-full touch-pan-y overflow-hidden" aria-label={`Open ${name}`}
+        onPointerDown={(e) => {
+          suppressClick.current = false;
+          if (e.pointerType !== "mouse") {
+            gesture.current = { x: e.clientX, y: e.clientY };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+        }}
+        onPointerMove={(e) => {
+          if (gesture.current && swipeDirection(e.clientX - gesture.current.x, e.clientY - gesture.current.y)) suppressClick.current = true;
+        }}
+        onPointerUp={(e) => {
+          const start = gesture.current;
+          gesture.current = null;
+          if (!start) return;
+          const direction = swipeDirection(e.clientX - start.x, e.clientY - start.y);
+          if (direction) {
+            suppressClick.current = true;
+            setManual(true);
+            setActive((i) => (i + direction + images.length) % images.length);
+          }
+        }}
+        onPointerCancel={() => { gesture.current = null; }}
+        onClickCapture={(e) => { if (suppressClick.current) { e.preventDefault(); e.stopPropagation(); suppressClick.current = false; } }}>
         <div className="flex h-full transition-transform duration-500 ease-in-out motion-reduce:transition-none" style={{ transform: `translateX(-${active * 100}%)` }}>
-          {images.map((image, i) => <div key={`${image.url}-${i}`} className="h-full w-full shrink-0 p-4" aria-hidden={i !== active}><img src={image.url} alt={image.alt || name} loading="lazy" width={2500} height={2500} className="h-full w-full object-contain" /></div>)}
+          {images.map((image, i) => <div key={`${image.url}-${i}`} className="h-full w-full shrink-0 p-4" aria-hidden={i !== active}><img src={image.url} alt={image.alt || name} draggable={false} loading="lazy" width={2500} height={2500} className="h-full w-full select-none object-contain" /></div>)}
         </div>
       </Link>
       {images.length > 1 && (
         <div className="flex justify-center gap-1.5 pb-3">
-          {images.slice(0, 6).map((_, i) => (
-            <Button key={i} type="button" variant="ghost" size="icon" onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={i === active} className="h-6 w-6 p-0"><span className={cn("h-1.5 rounded-full transition-all", i === active ? "w-5 bg-gold-deep" : "w-1.5 bg-brown/25")} /></Button>
+          {images.map((_, i) => (
+            <Button key={i} type="button" variant="ghost" size="icon" onClick={() => { setManual(true); setActive(i); }} aria-label={`Show photo ${i + 1}`} aria-pressed={i === active} className="h-8 w-8 p-0"><span className={cn("h-1.5 rounded-full transition-all", i === active ? "w-5 bg-gold-deep" : "w-1.5 bg-brown/25")} /></Button>
           ))}
         </div>
       )}

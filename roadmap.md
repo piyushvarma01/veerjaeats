@@ -9,3 +9,7 @@
 - [x] Move Sign out into Settings and prevent short-screen sidebar overlap.
 - [x] Correct bottom banner text and shop-button contrast in both themes.
 - [ ] Settings section with main features + privacy system (awaiting store details and privacy requirements).
+
+- [ ] Light-only storefront, mobile card photo swipe, and homepage product/variant checkboxes with full Shop page.
+
+- [ ] Admin Razorpay setup, PhonePe/UPI support, and payment-method controls (awaiting secure service connection).

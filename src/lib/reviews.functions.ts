@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { productReviews } from "./review-selection";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
@@ -66,17 +67,17 @@ export const getProductReviews = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     const url = process.env["SUPABASE_URL"];
-    if (!key || !url) return [];
+    if (!key || !url) throw new Error("Could not load product reviews");
     const db = createClient<Database>(url, key, {
       auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
       global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization"); h.set("apikey", key); return fetch(input, { ...init, headers: h }); } },
     });
     const { data: rows, error } = await db.from("reviews")
-      .select("id,customer_name,city,rating,review,created_at,order_id,review_media(id,kind,storage_path,sort_order)")
+      .select("id,product_id,status,customer_name,city,rating,review,created_at,order_id,review_media(id,kind,storage_path,sort_order)")
       .eq("status", "approved").eq("product_id", data.productId).order("created_at", { ascending: false }).limit(50);
-    if (error) { console.error("Product reviews failed", error); return []; }
-    return (rows ?? []).map((r) => ({
-      id: r.id, name: r.customer_name, city: r.city, rating: r.rating, review: r.review, verified: Boolean(r.order_id),
+    if (error) { console.error("Product reviews failed", error); throw new Error("Could not load product reviews"); }
+    return productReviews(rows ?? [], data.productId).map((r) => ({
+      id: r.id, name: r.customer_name, city: r.city, rating: r.rating, review: r.review, createdAt: r.created_at, verified: Boolean(r.order_id),
       media: [...r.review_media].sort((a, b) => a.sort_order - b.sort_order).map((m) => ({ id: m.id, kind: m.kind as "photo" | "video", url: mediaUrl(m.storage_path) })),
     }));
   });

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ShopRouteImport } from './routes/shop'
+import { Route as WhyVeerjaEatsRouteImport } from './routes/why-veerja-eats'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.admin'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
@@ -37,6 +38,11 @@ const AuthRoute = AuthRouteImport.update({
 const ShopRoute = ShopRouteImport.update({
   id: '/shop',
   path: '/shop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhyVeerjaEatsRoute = WhyVeerjaEatsRouteImport.update({
+  id: '/why-veerja-eats',
+  path: '/why-veerja-eats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/shop': typeof ShopRoute
+  '/why-veerja-eats': typeof WhyVeerjaEatsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/shop': typeof ShopRoute
+  '/why-veerja-eats': typeof WhyVeerjaEatsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/shop': typeof ShopRoute
+  '/why-veerja-eats': typeof WhyVeerjaEatsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/shop'
+    | '/why-veerja-eats'
     | '/account'
     | '/admin'
     | '/product/$slug'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/shop'
+    | '/why-veerja-eats'
     | '/account'
     | '/admin'
     | '/product/$slug'
@@ -134,6 +145,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/shop'
+    | '/why-veerja-eats'
     | '/_authenticated/account'
     | '/_authenticated/admin'
     | '/product/$slug'
@@ -147,6 +159,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ShopRoute: typeof ShopRoute
+  WhyVeerjaEatsRoute: typeof WhyVeerjaEatsRoute
   ProductSlugRoute: typeof ProductSlugRoute
   ApiPublicProductImageRoute: typeof ApiPublicProductImageRoute
   ApiPublicReviewMediaRoute: typeof ApiPublicReviewMediaRoute
@@ -181,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/shop'
       fullPath: '/shop'
       preLoaderRoute: typeof ShopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/why-veerja-eats': {
+      id: '/why-veerja-eats'
+      path: '/why-veerja-eats'
+      fullPath: '/why-veerja-eats'
+      preLoaderRoute: typeof WhyVeerjaEatsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/account': {
@@ -246,6 +266,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ShopRoute: ShopRoute,
+  WhyVeerjaEatsRoute: WhyVeerjaEatsRoute,
   ProductSlugRoute: ProductSlugRoute,
   ApiPublicProductImageRoute: ApiPublicProductImageRoute,
   ApiPublicReviewMediaRoute: ApiPublicReviewMediaRoute,

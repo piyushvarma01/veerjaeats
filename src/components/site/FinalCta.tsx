@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useSiteImage } from "@/lib/site-images";
 
@@ -21,7 +22,7 @@ export function FinalCta() {
               size="lg"
               className="bg-gold text-sidebar-primary-foreground shadow-warm transition-all duration-300 hover:bg-gold-deep hover:text-sidebar-primary-foreground focus-visible:ring-sidebar-foreground [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
             >
-              <a href="#our-ghee">Shop Now</a>
+              <Link to="/shop">Shop Now</Link>
             </Button>
           </div>
         </div>

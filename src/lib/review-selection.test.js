@@ -1,0 +1,4 @@
+import { test, expect } from "bun:test";
+import { productReviews, featuredReviews } from "./review-selection.ts";
+test("product pages show only approved reviews for that product", () => { const rows = [{id:"own", product_id:"rathi", status:"approved"}, {id:"other", product_id:"desi", status:"approved"}, {id:"general", product_id:null, status:"approved"}, {id:"pending", product_id:"rathi", status:"pending"}]; expect(productReviews(rows,"rathi").map(r=>r.id)).toEqual(["own"]); expect(productReviews(rows,"empty")).toEqual([]); });
+test("homepage shows only featured approved reviews", () => { expect(featuredReviews([{id:"home",status:"approved",is_featured:true},{id:"shop",status:"approved",is_featured:false},{id:"pending",status:"pending",is_featured:true}]).map(r=>r.id)).toEqual(["home"]); });

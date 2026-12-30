@@ -64,6 +64,13 @@
       "when": 1798370379209,
       "tag": "0008_admin_payment_method_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798607551013,
+      "tag": "0009_site_contacts_and_featured_reviews",
+      "breakpoints": true
     }
   ]
 }

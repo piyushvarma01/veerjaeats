@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Leaf, Sparkles } from "lucide-react";
 
@@ -53,7 +54,7 @@ export function Hero() {
               size="lg"
               className="bg-gradient-to-r from-gold to-gold-deep text-primary-foreground shadow-warm transition-transform hover:-translate-y-0.5 hover:opacity-95"
             >
-              <a href="#our-ghee">Shop A2 Ghee</a>
+              <Link to="/shop">Shop Now</Link>
             </Button>
             <Button
               asChild

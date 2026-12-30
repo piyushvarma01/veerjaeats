@@ -10,6 +10,9 @@
 - [x] Correct bottom banner text and shop-button contrast in both themes.
 - [ ] Settings section with main features + privacy system (awaiting store details and privacy requirements).
 
-- [x] Light-only storefront, mobile card photo swipe, and homepage product/variant checkboxes with full Shop page.
+- [x] Light-only storefront and mobile card photo swipe; all product listings now live on Shop.
 
 - [x] Admin payment-method controls with only COD enabled now; online service connection deferred by owner request.
+
+- [x] Website brief: Shop-only listings and shopping links; Why Veerja page; dynamic contact settings; WhatsApp orders; product-only reviews and admin featured review management; browser and rule checks passed.
+- [ ] Owner to enter real public contact details in Settings; WhatsApp ordering stays unavailable until a number is saved.

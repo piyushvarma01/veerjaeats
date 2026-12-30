@@ -1,6 +1,8 @@
 import { Facebook, Instagram, Mail, MessageCircle, Phone, Youtube } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
+import { ContactDetails, useContactSettings } from "./ContactDetails";
+
 const COLUMNS = [
   {
     title: "Veerja Eats",
@@ -20,6 +22,8 @@ const SOCIALS = [
 ];
 
 export function Footer({ logoUrl }: { logoUrl?: string | null }) {
+  const settings = useContactSettings();
+  const socialLinks: Record<string, string> = { Instagram: settings?.instagram_url ?? "", Facebook: settings?.facebook_url ?? "", YouTube: settings?.youtube_url ?? "", WhatsApp: settings?.whatsapp_number ? `https://wa.me/${settings.whatsapp_number}` : "" };
   return (
     <footer className="border-t-2 border-gold/40 bg-gradient-to-b from-brown via-brown to-[oklch(0.24_0.055_163)] text-cream">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-4">
@@ -42,12 +46,7 @@ export function Footer({ logoUrl }: { logoUrl?: string | null }) {
             Purity, tradition and trust in every jar.
           </p>
           <div className="mt-5 space-y-2 text-sm text-cream/75">
-            <a href="tel:+919000000000" className="flex items-center gap-2 hover:text-gold">
-              <Phone className="h-4 w-4 shrink-0" /> +91 90000 00000
-            </a>
-            <a href="mailto:hello@veerjaeats.com" className="flex items-center gap-2 hover:text-gold">
-              <Mail className="h-4 w-4 shrink-0" /> hello@veerjaeats.com
-            </a>
+            <ContactDetails />
           </div>
         </div>
 
@@ -57,7 +56,7 @@ export function Footer({ logoUrl }: { logoUrl?: string | null }) {
             <ul className="mt-4 space-y-2.5 text-sm text-cream/70">
               {c.links.map((l) => (
                 <li key={l}>
-                  {l === "Shop" ? <Link to="/shop" className="transition-colors hover:text-gold">Shop</Link> : <a href="/#home" className="transition-colors hover:text-gold">
+                  {l === "Shop" ? <Link to="/shop" className="transition-colors hover:text-gold">Shop</Link> : l === "About Us" ? <Link to="/why-veerja-eats" className="transition-colors hover:text-gold">About Us</Link> : <a href={l === "Contact" ? "/#contact" : l === "FAQ" ? "/#faq" : "/#home"} className="transition-colors hover:text-gold">
                     {l}
                   </a>}
                 </li>
@@ -73,10 +72,10 @@ export function Footer({ logoUrl }: { logoUrl?: string | null }) {
             © 2026 Veerja Eats. All Rights Reserved.
           </p>
           <ul className="flex gap-2.5">
-            {SOCIALS.map(({ label, Icon }) => (
+            {SOCIALS.filter(({ label }) => socialLinks[label]).map(({ label, Icon }) => (
               <li key={label}>
                 <a
-                  href="#home"
+                  href={socialLinks[label]} target="_blank" rel="noopener noreferrer"
                   aria-label={label}
                   className="grid h-10 w-10 place-items-center rounded-full border border-cream/25 transition-all hover:border-gold hover:bg-gold hover:text-brown"
                 >

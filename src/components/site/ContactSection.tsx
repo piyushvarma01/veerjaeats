@@ -1,3 +1,4 @@
+import { ContactDetails } from "./ContactDetails";
 import { useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -40,6 +41,7 @@ export function ContactSection() {
     <section id="contact" className="bg-beige/40 py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <SectionHeading eyebrow="Talk to us" title="Send us a message" subtitle="Questions about purity, bulk orders or delivery? Write to us and we reply within a day." />
+        <div className="mt-6"><ContactDetails /></div>
         <Reveal>
           <form onSubmit={submit} className="mt-10 grid gap-4 border border-gold/30 bg-card p-6 shadow-warm sm:grid-cols-2">
             <div>

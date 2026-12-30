@@ -1,3 +1,5 @@
+import { ContactDetails, useContactSettings } from "@/components/site/ContactDetails";
+import { whatsappOrderLink } from "@/lib/contact-settings";
 import { useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
@@ -7,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { CartProvider, useCart } from "@/lib/cart-context";
-import { inr, TESTIMONIALS } from "@/lib/shop-data";
+import { inr } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 import gheeJar from "@/assets/ghee-jar.jpg";
 import { Header } from "@/components/site/Header";
@@ -20,17 +22,15 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getProductReviews } from "@/lib/reviews.functions";
 import { useQuery } from "@tanstack/react-query";
-import { getApprovedReviews, getSiteSettings, getStorefrontProducts } from "@/lib/storefront.functions";
+import { getSiteSettings, getStorefrontProducts } from "@/lib/storefront.functions";
 
 const productsQuery = queryOptions({ queryKey: ["storefront-products"], queryFn: () => getStorefrontProducts() });
-const reviewsQuery = queryOptions({ queryKey: ["storefront-reviews"], queryFn: () => getApprovedReviews() });
 const settingsQuery = queryOptions({ queryKey: ["storefront-settings"], queryFn: () => getSiteSettings() });
 
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ context, params }) => {
     const [products] = await Promise.all([
       context.queryClient.ensureQueryData(productsQuery),
-      context.queryClient.ensureQueryData(reviewsQuery),
       context.queryClient.ensureQueryData(settingsQuery),
     ]);
     const product = products.find((p) => p.slug === params.slug);
@@ -51,16 +51,16 @@ export const Route = createFileRoute("/product/$slug")({
   notFoundComponent: () => (
     <div className="grid min-h-screen place-items-center bg-background p-6 text-center">
       <div><h1 className="font-display text-3xl text-foreground">Product not found</h1>
-        <Link to="/" className="mt-4 inline-block text-gold-deep underline">Back to shop</Link></div>
+        <Link to="/shop" className="mt-4 inline-block text-gold-deep underline">Back to shop</Link></div>
     </div>
   ),
+  errorComponent: () => <p className="p-8">Could not load this product. Please refresh to try again.</p>,
   component: ProductPage,
 });
 
 function ProductPage() {
   const { slug } = Route.useParams();
   const { data: products } = useSuspenseQuery(productsQuery);
-  const { data: reviews } = useSuspenseQuery(reviewsQuery);
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const product = products.find((p) => p.slug === slug) as CatalogProduct | undefined;
   const own = useQuery({ queryKey: ["product-reviews", product?.id], queryFn: () => getProductReviews({ data: { productId: product!.id } }), enabled: Boolean(product) });
@@ -70,22 +70,24 @@ function ProductPage() {
   const others = products.filter((p) => p.id !== product.id && !sameCat.includes(p));
   const recommended = [...sameCat, ...others].slice(0, 4) as CatalogProduct[];
 
-  const list: ReviewItem[] = own.data?.length ? own.data : reviews.length ? reviews.map((r) => ({ id: r.id, name: r.customer_name, city: r.city, rating: r.rating, review: r.review }))
-    : TESTIMONIALS.map((t, i) => ({ id: String(i), name: t.name, city: t.city, rating: t.rating, review: t.review }));
-  const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 5;
+  const list: ReviewItem[] = own.data ?? [];
+  const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0;
 
   return (
     <CartProvider>
       <div className="min-h-screen overflow-x-hidden bg-background">
         <Header logoUrl={settings.logoUrl} />
         <main key={product.id} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-10">
-          <Link to="/" hash="our-ghee" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Back to products</Link>
+          <Link to="/shop" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Back to products</Link>
           <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
             <VariantView product={product} avg={avg} count={list.length} />
           </div>
 
           <InfoSections product={product} />
 
+          <div className="mt-8"><Link to="/account" className="inline-flex rounded-lg border border-gold px-5 py-3 font-medium">Write a review from your orders</Link><p className="mt-2 text-sm text-muted-foreground">Sign in and select this product from a delivered order to share your review, photos or videos.</p></div>
+          {own.isLoading && <p role="status" className="mt-4">Loading product reviews…</p>}
+          {own.isError && <p role="alert" className="mt-4">Could not load product reviews. Please refresh to try again.</p>}
           <ReviewsSection list={list} avg={avg} onOpen={setOpen} />
 
           <Dialog open={Boolean(open)} onOpenChange={(o) => !o && setOpen(null)}>
@@ -115,7 +117,7 @@ function ProductPage() {
   );
 }
 
-type ReviewItem = { id: string; name: string; city: string; rating: number; review: string; verified?: boolean; media?: { id: string; kind: "photo" | "video"; url: string }[] };
+type ReviewItem = { id: string; name: string; city: string; rating: number; review: string; createdAt?: string; verified?: boolean; media?: { id: string; kind: "photo" | "video"; url: string }[] };
 
 type Img = { url: string; alt: string; variantId?: string | null };
 function imagesFor(product: CatalogProduct, variantId: string) {
@@ -177,6 +179,7 @@ function Gallery({ product, images }: { product: CatalogProduct; images: Img[] }
 }
 
 function Details({ product, avg, count, variantId, setVariantId }: { product: CatalogProduct; avg: number; count: number; variantId: string; setVariantId: (id: string) => void }) {
+  const settings = useContactSettings();
   const { addItem, openCart, openCheckout } = useCart();
   const [qty, setQty] = useState(1);
   const variant = product.product_variants.find((v) => v.id === variantId) ?? product.product_variants[0];
@@ -192,7 +195,7 @@ function Details({ product, avg, count, variantId, setVariantId }: { product: Ca
       {product.category && <p className="text-xs font-semibold tracking-wide text-gold-deep uppercase">{product.category.name}</p>}
       <h1 className="mt-1.5 font-display text-2xl font-semibold text-foreground sm:text-4xl">{product.name}</h1>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        <span className="inline-flex items-center gap-1 rounded bg-leaf/12 px-2 py-0.5 font-semibold text-leaf">{avg.toFixed(1)} <Star className="h-3.5 w-3.5 fill-current" /></span>
+        <span className="inline-flex items-center gap-1 rounded bg-leaf/12 px-2 py-0.5 font-semibold text-leaf">{count ? avg.toFixed(1) : "Not rated"} <Star className="h-3.5 w-3.5 fill-current" /></span>
         <a href="#reviews-title" className="text-muted-foreground hover:underline">({count} reviews)</a>
       </div>
       <div className="mt-4 flex flex-wrap items-end gap-3">
@@ -249,6 +252,7 @@ function Details({ product, avg, count, variantId, setVariantId }: { product: Ca
         <Button variant="outline" disabled={out} className="h-12 border-gold text-foreground" onClick={() => { add(); openCart(); toast.success("Added to your cart"); }}><ShoppingBag className="mr-2 h-4 w-4" /> Add to Cart</Button>
         <Button variant="purchase" disabled={out} className="h-12" onClick={() => { add(); openCheckout(); }}><Zap className="h-4 w-4" /> Buy Now</Button>
       </div>
+      {settings?.whatsapp_number ? <Button asChild disabled={out} variant="outline" className="mt-3 h-12 w-full border-leaf text-leaf"><a aria-disabled={out} href={out ? undefined : whatsappOrderLink(settings.whatsapp_number, { name: product.name, variant: variant.label, quantity, price: variant.price, url: `https://veerjaeats.com/product/${encodeURIComponent(product.slug)}` }) ?? undefined} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a></Button> : <><Button disabled variant="outline" className="mt-3 h-12 w-full">Order on WhatsApp</Button><p className="mt-2 text-xs text-muted-foreground">WhatsApp ordering is unavailable until the store adds a contact number.</p></>}
     </div>
   );
 }
@@ -289,8 +293,7 @@ function InfoSections({ product }: { product: CatalogProduct }) {
         <div className="rounded-xl border border-border bg-card p-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Phone className="h-4 w-4 text-leaf" /> Customer support</h2>
           <div className="mt-3 grid gap-2 text-sm">
-            <a href="tel:+919000000000" className="flex items-center gap-2 text-muted-foreground hover:text-foreground"><Phone className="h-4 w-4 text-gold-deep" /> +91 90000 00000</a>
-            <a href="mailto:hello@veerjaeats.com" className="flex items-center gap-2 text-muted-foreground hover:text-foreground"><Mail className="h-4 w-4 text-gold-deep" /> hello@veerjaeats.com</a>
+            <ContactDetails />
           </div>
         </div>
       </div>
@@ -317,7 +320,7 @@ function ReviewsSection({ list, avg, onOpen }: { list: ReviewItem[]; avg: number
       <p className="mt-1 text-sm text-muted-foreground">{list.length} reviews</p>
       <div className="mt-5 grid grid-cols-1 gap-6 rounded-xl border border-border bg-background p-4 sm:grid-cols-[200px_1fr] sm:p-6">
         <div>
-          <p className="font-display text-5xl font-semibold text-foreground">{avg.toFixed(1)}</p>
+          <p className="font-display text-5xl font-semibold text-foreground">{list.length ? avg.toFixed(1) : "—"}</p>
           <div className="mt-1 flex gap-0.5 text-gold">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={cn("h-4 w-4", i < Math.round(avg) ? "fill-current" : "opacity-30")} />)}</div>
           <p className="mt-1 text-xs text-muted-foreground">Based on {list.length} reviews</p>
           <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-leaf/12 px-3 py-1 text-xs font-semibold text-leaf"><ThumbIcon /> {recommend}% recommend</p>
@@ -359,6 +362,7 @@ function ReviewsSection({ list, avg, onOpen }: { list: ReviewItem[]; avg: number
               </div>
               <div className="flex gap-0.5 text-gold">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={cn("h-3.5 w-3.5", i < r.rating ? "fill-current" : "opacity-30")} />)}</div>
             </div>
+            {r.createdAt && <time dateTime={r.createdAt} className="mt-2 block text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", year: "numeric", month: "short", day: "numeric" })}</time>}
             <p className="mt-3 text-sm leading-6 text-foreground/85">{r.review}</p>
             {r.media && r.media.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -372,7 +376,7 @@ function ReviewsSection({ list, avg, onOpen }: { list: ReviewItem[]; avg: number
           </article>
         ))}
       </div>
-      {visible.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No reviews with photos or videos yet.</p>}
+      {visible.length === 0 && <p className="mt-4 text-sm text-muted-foreground">{photosOnly ? "No reviews with photos or videos yet." : "No reviews for this product yet."}</p>}
       {visible.length > shown && <div className="mt-5 text-center"><Button variant="outline" onClick={() => setShown((n) => n + 6)}>Show more reviews</Button></div>}
     </section>
   );

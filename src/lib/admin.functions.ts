@@ -140,7 +140,8 @@ const categoryFields = {
 export const mutationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("orderStatus"), id: z.string().uuid(), value: z.enum(["new", "confirmed", "packed", "shipped", "delivered", "cancelled", "returned"]) }),
   z.object({ action: z.literal("reviewStatus"), id: z.string().uuid(), value: z.enum(["pending", "approved", "rejected"]) }),
-  z.object({ action: z.literal("updateReview"), id: z.string().uuid(), customerName: z.string().trim().min(2).max(100), city: z.string().trim().max(100), rating: z.number().int().min(1).max(5), review: z.string().trim().min(2).max(2000), status: z.enum(["pending", "approved", "rejected"]) }),
+  z.object({ action: z.literal("updateReview"), id: z.string().uuid(), customerName: z.string().trim().min(2).max(100), city: z.string().trim().max(100), rating: z.number().int().min(1).max(5), review: z.string().trim().min(2).max(2000), status: z.enum(["pending", "approved", "rejected"]), productId: z.string().uuid().nullable().optional(), featured: z.boolean().optional() }),
+  z.object({ action: z.literal("createReview"), customerName: z.string().trim().min(2).max(100), city: z.string().trim().max(100), rating: z.number().int().min(1).max(5), review: z.string().trim().min(2).max(2000), status: z.enum(["pending", "approved", "rejected"]), productId: z.string().uuid().nullable(), featured: z.boolean() }),
   z.object({ action: z.literal("deleteReview"), id: z.string().uuid() }),
   z.object({ action: z.literal("messageStatus"), id: z.string().uuid(), value: z.enum(["unread", "read", "resolved"]) }),
   z.object({ action: z.literal("toggleProduct"), id: z.string().uuid(), value: z.boolean() }),
@@ -224,7 +225,11 @@ export const mutateAdminData = createServerFn({ method: "POST" })
     let createdId: string | null = null;
     if (data.action === "orderStatus") result = await db.from("orders").update({ status: data.value }).eq("id", data.id);
     else if (data.action === "reviewStatus") result = await db.from("reviews").update({ status: data.value }).eq("id", data.id);
-    else if (data.action === "updateReview") result = await db.from("reviews").update({ customer_name: data.customerName, city: data.city, rating: data.rating, review: data.review, status: data.status }).eq("id", data.id);
+    else if (data.action === "updateReview") result = await db.from("reviews").update({ customer_name: data.customerName, city: data.city, rating: data.rating, review: data.review, status: data.status, ...(data.productId !== undefined ? { product_id: data.productId } : {}), ...(data.featured !== undefined ? { is_featured: data.featured } : {}) }).eq("id", data.id);
+    else if (data.action === "createReview") {
+      result = await db.from("reviews").insert({ customer_name: data.customerName, city: data.city, rating: data.rating, review: data.review, status: data.status, product_id: data.productId, is_featured: data.featured }).select("id").single();
+      createdId = result.data?.id ?? null;
+    }
     else if (data.action === "deleteReview") result = await db.from("reviews").delete().eq("id", data.id);
     else if (data.action === "messageStatus") result = await db.from("customer_messages").update({ status: data.value }).eq("id", data.id);
     else if (data.action === "toggleProduct") result = await db.from("products").update({ is_active: data.value }).eq("id", data.id);

@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 
+import { featuredReviews } from "./review-selection";
+import { emptyContact } from "./contact-settings";
 import type { Database } from "@/integrations/supabase/types";
 
 function publicClient() {
@@ -27,11 +29,12 @@ export const getApprovedReviews = createServerFn({ method: "GET" }).handler(asyn
   try {
     const { data, error } = await publicClient()
       .from("reviews")
-      .select("id,customer_name,city,rating,review")
+      .select("id,customer_name,city,rating,review,status,is_featured")
       .eq("status", "approved")
+      .eq("is_featured", true)
       .order("created_at", { ascending: false });
     if (error) throw error;
-    return data ?? [];
+    return featuredReviews(data ?? []);
   } catch (error) {
     console.error("[Storefront reviews]", error);
     return [];
@@ -66,15 +69,15 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(async (
   try {
     const { data, error } = await publicClient()
       .from("site_settings")
-      .select("logo_url")
+      .select("logo_url,phone,whatsapp_number,email,business_address,instagram_url,facebook_url,youtube_url")
       .order("created_at")
       .limit(1)
       .maybeSingle();
     if (error) throw error;
-    return { logoUrl: data?.logo_url ?? null };
+    return { ...emptyContact, ...data, logoUrl: data?.logo_url ?? null };
   } catch (error) {
     console.error("[Site settings]", error);
-    return { logoUrl: null };
+    return { ...emptyContact, logoUrl: null };
   }
 });
 

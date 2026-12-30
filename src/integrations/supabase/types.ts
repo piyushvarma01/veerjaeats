@@ -567,6 +567,7 @@ export type Database = {
           created_at: string
           customer_name: string
           id: string
+          is_featured: boolean
           order_id: string | null
           product_id: string | null
           rating: number
@@ -581,6 +582,7 @@ export type Database = {
           created_at?: string
           customer_name: string
           id?: string
+          is_featured?: boolean
           order_id?: string | null
           product_id?: string | null
           rating: number
@@ -594,6 +596,7 @@ export type Database = {
           created_at?: string
           customer_name?: string
           id?: string
+          is_featured?: boolean
           order_id?: string | null
           product_id?: string | null
           rating?: number
@@ -649,23 +652,44 @@ export type Database = {
       }
       site_settings: {
         Row: {
+          business_address: string
           created_at: string
+          email: string
+          facebook_url: string
           id: string
+          instagram_url: string
           logo_url: string | null
+          phone: string
           updated_at: string
+          whatsapp_number: string
+          youtube_url: string
         }
         ComputedFields: never
         Insert: {
+          business_address?: string
           created_at?: string
+          email?: string
+          facebook_url?: string
           id?: string
+          instagram_url?: string
           logo_url?: string | null
+          phone?: string
           updated_at?: string
+          whatsapp_number?: string
+          youtube_url?: string
         }
         Update: {
+          business_address?: string
           created_at?: string
+          email?: string
+          facebook_url?: string
           id?: string
+          instagram_url?: string
           logo_url?: string | null
+          phone?: string
           updated_at?: string
+          whatsapp_number?: string
+          youtube_url?: string
         }
         Relationships: []
       }

@@ -1,12 +1,11 @@
 import { Quote, Star } from "lucide-react";
 
-import { TESTIMONIALS } from "@/lib/shop-data";
 import { SectionHeading } from "./Reveal";
 
 type Review = { id?: string; customer_name?: string; name?: string; city: string; rating: number; review: string };
 
 export function Testimonials({ reviews = [] }: { reviews?: Review[] }) {
-  const visible = reviews.length ? reviews.map((review) => ({ ...review, name: review.customer_name ?? review.name ?? "Customer" })) : TESTIMONIALS;
+  const visible = reviews.map((review) => ({ ...review, name: review.customer_name ?? review.name ?? "Customer" }));
   const loop = [...visible, ...visible];
 
   return (
@@ -19,6 +18,7 @@ export function Testimonials({ reviews = [] }: { reviews?: Review[] }) {
         />
       </div>
 
+      {!visible.length && <p className="mt-8 text-center text-muted-foreground">Customer stories will appear here once featured reviews are approved.</p>}
       <div className="group relative mt-12">
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-background to-transparent" />
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-background to-transparent" />

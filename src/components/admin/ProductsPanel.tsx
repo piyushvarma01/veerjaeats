@@ -271,7 +271,6 @@ function ProductEditor({ product, categories, mutate, onClose, onCreated }: {
 
         <TabsContent value="basic" className="mt-6 grid gap-4 lg:grid-cols-2">
           <div className="rounded-lg border border-border p-4 lg:col-span-2">
-            <div className="flex items-center gap-3"><Checkbox id="pe-homepage" checked={f.showOnHomepage} onCheckedChange={(v) => set("showOnHomepage", v === true)} /><Label htmlFor="pe-homepage">Show product on homepage</Label></div>
             <p className="mt-2 text-xs text-muted-foreground">Also tick the pack sizes to display under Pricing & stock. Unticked products and sizes stay in Shop only.</p>
           </div>
           {field("pe-name", "Product name", <Input id="pe-name" value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Organic Groundnut Oil" />)}
@@ -349,7 +348,6 @@ function VariantFields({ value, onChange, idPrefix }: { value: VariantDraft; onC
   );
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <div className="flex items-center gap-3 sm:col-span-3"><Checkbox id={`${idPrefix}-homepage`} checked={value.showOnHomepage} onCheckedChange={(v) => onChange({ ...value, showOnHomepage: v === true })} /><Label htmlFor={`${idPrefix}-homepage`}>Show this pack size on homepage</Label></div>
       {input("label", "Pack size", { placeholder: "500 ml" })}
       {input("sku", "SKU", { placeholder: "VE-A2-500" })}
       {input("mrp", "MRP (₹)", { type: "number", min: 1 })}
@@ -376,7 +374,6 @@ function VariantEditor({ variant, mutate }: { variant: AdminProduct["product_var
           </Confirm>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-3"><Checkbox id={`ve-${variant.id}-homepage`} checked={d.showOnHomepage} onCheckedChange={(v) => setD({ ...d, showOnHomepage: v === true })} /><Label htmlFor={`ve-${variant.id}-homepage`}>Show this pack size on homepage</Label></div>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div><Label className="text-xs">MRP</Label><Input type="number" value={d.mrp} onChange={(e) => setD({ ...d, mrp: e.target.value })} /></div>
         <div><Label className="text-xs">Discount %</Label><Input type="number" min={0} max={90} value={d.discount} onChange={(e) => setD({ ...d, discount: e.target.value })} /></div>

@@ -7,9 +7,6 @@ import { SiteImagesProvider } from "@/lib/site-images";
 import { Header } from "@/components/site/Header";
 import { Hero } from "@/components/site/Hero";
 import { Benefits } from "@/components/site/Benefits";
-import { Link } from "@tanstack/react-router";
-import { homepageProducts } from "@/lib/catalog-selection";
-import { ProductCatalog } from "@/components/site/ProductCatalog";
 import { WhyUs } from "@/components/site/WhyUs";
 import { Process } from "@/components/site/Process";
 import { Showcase } from "@/components/site/Showcase";
@@ -21,7 +18,7 @@ import { Footer } from "@/components/site/Footer";
 import { CartDrawer } from "@/components/site/CartDrawer";
 import { Checkout } from "@/components/site/Checkout";
 import { OrderSuccess } from "@/components/site/OrderSuccess";
-import { getApprovedReviews, getStorefrontProducts, getSiteSettings, getGalleryImages, getSiteImages } from "@/lib/storefront.functions";
+import { getApprovedReviews, getSiteSettings, getGalleryImages, getSiteImages } from "@/lib/storefront.functions";
 
 const TITLE = "Veerja Eats | Premium A2 Cow Ghee, Bilona Churned";
 const DESCRIPTION =
@@ -30,11 +27,6 @@ const DESCRIPTION =
 const reviewsQuery = queryOptions({
   queryKey: ["storefront-reviews"],
   queryFn: () => getApprovedReviews(),
-});
-
-const productsQuery = queryOptions({
-  queryKey: ["storefront-products"],
-  queryFn: () => getStorefrontProducts(),
 });
 
 const settingsQuery = queryOptions({
@@ -54,7 +46,6 @@ export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(reviewsQuery),
-      context.queryClient.ensureQueryData(productsQuery),
       context.queryClient.ensureQueryData(settingsQuery),
       context.queryClient.ensureQueryData(galleryQuery),
       context.queryClient.ensureQueryData(siteImagesQuery),
@@ -62,6 +53,8 @@ export const Route = createFileRoute("/")({
 
   },
   component: Index,
+  errorComponent: () => <p className="p-8">Could not load the homepage. Please refresh to try again.</p>,
+  notFoundComponent: () => <p className="p-8">Page not found.</p>,
   head: () => ({
     meta: [
       { title: TITLE },
@@ -76,11 +69,9 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { data: reviews } = useSuspenseQuery(reviewsQuery);
-  const { data: products } = useSuspenseQuery(productsQuery);
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const { data: gallery } = useSuspenseQuery(galleryQuery);
   const { data: siteImages } = useSuspenseQuery(siteImagesQuery);
-  const selectedProducts = homepageProducts(products);
   return (
     <SiteImagesProvider images={siteImages}>
     <CartProvider>
@@ -90,8 +81,6 @@ function Index() {
         <main>
           <Hero />
           <Benefits />
-          <ProductCatalog products={selectedProducts} />
-          <div className="pb-10 text-center"><Link to="/shop" className="inline-flex rounded-lg bg-primary px-6 py-3 font-medium text-primary-foreground">Browse all products in Shop</Link></div>
           <WhyUs />
           <Process />
           <Showcase images={gallery} />

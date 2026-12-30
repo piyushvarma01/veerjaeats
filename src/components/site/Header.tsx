@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { label: "Home", href: "#home" },
-  { label: "Our Ghee", href: "#our-ghee" },
   { label: "Why Veerja Eats", href: "#why" },
   { label: "Our Process", href: "#process" },
   { label: "Reviews", href: "#reviews" },

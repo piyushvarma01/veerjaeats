@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Loader2, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ContactSettingsPanel } from "./ContactSettingsPanel";
 import { PaymentsPanel } from "./PaymentsPanel";
 
 export function SettingsPanel({ onLogout }: { onLogout: () => Promise<void> }) {
@@ -21,6 +22,7 @@ export function SettingsPanel({ onLogout }: { onLogout: () => Promise<void> }) {
           {busy ? <Loader2 className="animate-spin" /> : <LogOut />} Sign out
         </Button>
       </div>
+      <ContactSettingsPanel />
       <PaymentsPanel />
     </section>
   );

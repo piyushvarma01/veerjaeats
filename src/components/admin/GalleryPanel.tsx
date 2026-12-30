@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toWebP } from "@/lib/image-webp";
 import { cn } from "@/lib/utils";
+import { AdminImg } from "./AdminImg";
 
 type GalleryImage = { id: string; image_url: string; storage_path: string; caption: string; is_published: boolean; sort_order: number };
 
@@ -100,7 +101,7 @@ export function GalleryPanel() {
         {images.map((img, index) => (
           <article key={img.id} className={cn("overflow-hidden rounded-xl border bg-background shadow-sm", img.is_published ? "border-border" : "border-dashed border-muted-foreground/40 opacity-70")}>
             <div className="relative bg-beige">
-              <img src={img.image_url} alt={img.caption || "Gallery photo"} className="h-48 w-full object-cover" />
+              <AdminImg src={img.image_url} alt={img.caption || "Gallery photo"} className="h-48 w-full object-cover" />
               {!img.is_published && <span className="absolute top-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium">Hidden</span>}
             </div>
             <div className="space-y-2 p-3">

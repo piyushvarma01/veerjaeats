@@ -19,25 +19,10 @@ export const getAdminState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: role }, { count }] = await Promise.all([
-      supabaseAdmin.from("user_roles").select("id").eq("user_id", context.userId).eq("role", "admin").maybeSingle(),
-      supabaseAdmin.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "admin"),
-    ]);
-    return { isAdmin: Boolean(role), canClaim: (count ?? 0) === 0 };
-  });
-
-export const claimInitialAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { count } = await supabaseAdmin
-      .from("user_roles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "admin");
-    if ((count ?? 0) > 0) throw new Error("An administrator already exists");
-    const { error } = await supabaseAdmin.from("user_roles").insert({ user_id: context.userId, role: "admin" });
-    if (error) throw error;
-    return { ok: true };
+    // Administrator access is granted only by an existing administrator or the project owner;
+    // there is deliberately no self-service way to claim it.
+    const { data: role } = await supabaseAdmin.from("user_roles").select("id").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+    return { isAdmin: Boolean(role) };
   });
 
 export const getAdminData = createServerFn({ method: "GET" })

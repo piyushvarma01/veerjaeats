@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { AdminImg } from "./AdminImg";
 
 export type ManagedImage = { id: string; url: string; alt: string; primary: boolean; variantId?: string | null };
 
@@ -93,7 +94,7 @@ export function ImageManager({ images, onUpload, onReorder, onPrimary, onDelete,
               )}
             >
               <div className="relative bg-beige">
-                <img src={image.url} alt={image.alt || "Product photo"} className="h-44 w-full object-contain p-2" />
+                <AdminImg src={image.url} alt={image.alt || "Product photo"} className="h-44 w-full object-contain p-2" />
                 <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium text-brown">
                   <GripVertical className="h-3 w-3" /> {index + 1}
                 </span>
@@ -134,7 +135,7 @@ export function ImageManager({ images, onUpload, onReorder, onPrimary, onDelete,
           <DialogTitle className="sr-only">Photo preview</DialogTitle>
           {preview && (
             <div className="max-h-[80vh] overflow-auto bg-beige">
-              <img src={preview.url} alt={preview.alt} onClick={() => setZoom((z) => !z)}
+              <AdminImg src={preview.url} alt={preview.alt} onClick={() => setZoom((z) => !z)}
                 className={cn("mx-auto transition-transform", zoom ? "w-[200%] max-w-none cursor-zoom-out" : "max-h-[78vh] cursor-zoom-in object-contain")} />
             </div>
           )}

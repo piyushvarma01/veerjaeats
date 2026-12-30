@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminImg } from "./AdminImg";
 import { Confirm, PanelHeader, StatusPill, slugify, uploadProductImage, type AdminCategory, type AdminProduct, type Mutate } from "./shared";
 
 export function CategoriesPanel({ categories, products, mutate }: { categories: AdminCategory[]; products: AdminProduct[]; mutate: Mutate }) {
@@ -30,7 +31,7 @@ export function CategoriesPanel({ categories, products, mutate }: { categories: 
                 <Button size="icon" variant="ghost" className="h-6 w-6" aria-label="Move down" disabled={index === categories.length - 1} onClick={() => move(index, index + 1)}><ArrowDown /></Button>
               </div>
               <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-beige">
-                {category.image_url ? <img src={category.image_url} alt={category.name} className="h-full w-full object-cover" /> : <ImagePlus className="h-5 w-5 text-muted-foreground" />}
+                {category.image_url ? <AdminImg src={category.image_url} alt={category.name} className="h-full w-full object-cover" /> : <ImagePlus className="h-5 w-5 text-muted-foreground" />}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-brown">{category.name}</p>
@@ -87,7 +88,7 @@ function CategoryForm({ category, mutate, onDone }: { category: AdminCategory | 
         <div>
           <Label>Category photo</Label>
           <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-gold-deep/40 bg-beige/50 p-3">
-            {imageUrl ? <img src={imageUrl} alt="" className="h-14 w-14 rounded object-cover" /> : <ImagePlus className="h-6 w-6 text-gold-deep" />}
+            {imageUrl ? <AdminImg src={imageUrl} alt="" className="h-14 w-14 rounded object-cover" /> : <ImagePlus className="h-6 w-6 text-gold-deep" />}
             <span className="text-sm font-medium text-brown">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : imageUrl ? "Replace photo" : "Upload photo"}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; setUploading(true); const url = await uploadProductImage(f); setUploading(false); if (url) setImageUrl(url); }} />
           </label>

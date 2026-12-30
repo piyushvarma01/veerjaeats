@@ -11,13 +11,16 @@ export const Route = createFileRoute("/api/public/site-image")({
 
         const imageUrl = `/api/public/site-image?path=${encodeURIComponent(path)}`;
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const [{ data: settings }, { data: gallery }, { data: slotImg }] = await Promise.all([
-          supabaseAdmin.from("site_settings").select("id").eq("logo_url", imageUrl).maybeSingle(),
-          supabaseAdmin.from("gallery_images").select("id").eq("image_url", imageUrl).maybeSingle(),
-          supabaseAdmin.from("site_images").select("slot").eq("image_url", imageUrl).maybeSingle(),
+        // Serve a file only while something publicly visible still points at it.
+        const [settings, gallery, slotImg] = await Promise.all([
+          supabaseAdmin.from("site_settings").select("id").eq("logo_url", imageUrl).limit(1),
+          supabaseAdmin.from("gallery_images").select("id").eq("image_url", imageUrl).eq("is_published", true).limit(1),
+          supabaseAdmin.from("site_images").select("slot").eq("image_url", imageUrl).limit(1),
         ]);
 
-        if (!settings && !gallery && !slotImg) return new Response("Image not found", { status: 404 });
+        if (!settings.data?.length && !gallery.data?.length && !slotImg.data?.length) {
+          return new Response("Image not found", { status: 404 });
+        }
 
         const { data, error } = await supabaseAdmin.storage.from("site-assets").download(path);
         if (error || !data) return new Response("Image not found", { status: 404 });

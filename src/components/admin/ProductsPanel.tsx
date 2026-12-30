@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { inr } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 import { ImageManager, type ManagedImage } from "./ImageManager";
+import { AdminImg } from "./AdminImg";
 import { Confirm, PanelHeader, StatusPill, slugify, uploadProductImage, type AdminCategory, type AdminProduct, type Mutate } from "./shared";
 
 const PAGE_SIZE = 10;
@@ -116,7 +117,7 @@ function ProductList({ products, categories, mutate, onEdit }: { products: Admin
                 <tr key={p.id} className="border-b border-border/60 last:border-0 hover:bg-beige/25">
                   {canReorder && <td className="px-2"><div className="flex flex-col"><Button size="icon" variant="ghost" className="h-6 w-6" aria-label="Move up" onClick={() => move(p.id, -1)}><ArrowUp /></Button><Button size="icon" variant="ghost" className="h-6 w-6" aria-label="Move down" onClick={() => move(p.id, 1)}><ArrowDown /></Button></div></td>}
                   <td className="px-4 py-3"><button onClick={() => onEdit(p.id)} className="flex items-center gap-3 text-left">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-beige">{img && <img src={img} alt="" className="h-full w-full object-contain" />}</span>
+                    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-beige">{img && <AdminImg src={img} alt="" className="h-full w-full object-contain" />}</span>
                     <span><span className="block font-semibold text-brown">{p.name}</span><span className="text-xs text-muted-foreground">{p.sku || p.slug} · {p.product_images.length} photos</span></span>
                   </button></td>
                   <td>{catName(p.category_id)}</td>
@@ -139,7 +140,7 @@ function ProductList({ products, categories, mutate, onEdit }: { products: Admin
         {rows.map((p) => { const img = imageOf(p); return (
           <article key={p.id} className="rounded-xl border border-border bg-card p-3 shadow-warm">
             <div className="flex gap-3">
-              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-beige">{img && <img src={img} alt="" className="h-full w-full object-contain" />}</span>
+              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-beige">{img && <AdminImg src={img} alt="" className="h-full w-full object-contain" />}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-brown">{p.name}</p>
                 <p className="text-xs text-muted-foreground">{catName(p.category_id)} · Stock {stockOf(p)}</p>

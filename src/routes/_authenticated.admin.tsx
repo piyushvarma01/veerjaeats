@@ -13,7 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toaster } from "@/components/ui/sonner";
-import { getAdminData, getAdminState, claimInitialAdmin, mutateAdminData, type AdminMutation } from "@/lib/admin.functions";
+import { getAdminData, getAdminState, mutateAdminData, type AdminMutation } from "@/lib/admin.functions";
+import { AdminImg } from "@/components/admin/AdminImg";
 import { inr } from "@/lib/shop-data";
 import { toWebP } from "@/lib/image-webp";
 import { supabase } from "@/integrations/supabase/client";
@@ -48,7 +49,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminPage() {
   const navigate = useNavigate(); const queryClient = useQueryClient();
-  const stateFn = useServerFn(getAdminState); const dataFn = useServerFn(getAdminData); const claimFn = useServerFn(claimInitialAdmin); const mutateFn = useServerFn(mutateAdminData);
+  const stateFn = useServerFn(getAdminState); const dataFn = useServerFn(getAdminData); const mutateFn = useServerFn(mutateAdminData);
   const [section, setSection] = useState<Section>("dashboard"); const [mobileNav, setMobileNav] = useState(false); const [search, setSearch] = useState("");
   const state = useQuery({ queryKey: ["admin-state"], queryFn: () => stateFn() });
   const data = useQuery({ queryKey: ["admin-data"], queryFn: () => dataFn(), enabled: state.data?.isAdmin === true });
@@ -56,7 +57,7 @@ function AdminPage() {
   const title = NAV.find((item) => item.id === section)?.label ?? "Dashboard";
   const logout = async () => { await queryClient.cancelQueries(); queryClient.clear(); await supabase.auth.signOut(); await navigate({ to: "/auth", replace: true }); };
   if (state.isLoading) return <LoadingScreen />;
-  if (!state.data?.isAdmin) return <AccessSetup canClaim={Boolean(state.data?.canClaim)} onClaim={async () => { await claimFn(); await queryClient.invalidateQueries({ queryKey: ["admin-state"] }); }} onLogout={logout} />;
+  if (!state.data?.isAdmin) return <AccessSetup onLogout={logout} />;
   const content = data.data;
   return <div className="min-h-screen bg-beige/55 text-foreground">
     <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-cream/15 bg-sidebar text-cream transition-transform lg:translate-x-0", mobileNav ? "translate-x-0" : "-translate-x-full")}>
@@ -84,9 +85,8 @@ function friendlyError(error: unknown) {
 function LoadingScreen() { return <main className="grid min-h-screen place-items-center bg-beige"><Loader2 className="h-8 w-8 animate-spin text-gold-deep" /></main>; }
 function LoadingPanel() { return <div className="grid min-h-[55vh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-gold-deep" /></div>; }
 function ErrorPanel({ message }: { message: string }) { return <div className="rounded-lg border border-destructive/25 bg-card p-8 text-center text-destructive">{message}</div>; }
-function AccessSetup({ canClaim, onClaim, onLogout }: { canClaim: boolean; onClaim: () => Promise<void>; onLogout: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  return <main className="grid min-h-screen place-items-center bg-beige px-4"><section className="max-w-lg rounded-lg border border-border bg-card p-8 text-center shadow-warm"><span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gold/20 text-gold-deep"><PackageCheck /></span><h1 className="mt-5 font-display text-3xl font-semibold text-brown">{canClaim ? "Set up the first admin" : "Access restricted"}</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">{canClaim ? "No administrator exists yet. Claim this workspace with your signed-in account." : "Your account is signed in, but it does not have administrator access."}</p><div className="mt-6 flex justify-center gap-3">{canClaim && <Button disabled={busy} onClick={async () => { setBusy(true); await onClaim(); setBusy(false); }} className="bg-brown text-primary-foreground hover:bg-brown/90">{busy ? <Loader2 className="animate-spin" /> : <Check />}Claim admin access</Button>}<Button variant="outline" onClick={onLogout}>Sign out</Button></div></section></main>;
+function AccessSetup({ onLogout }: { onLogout: () => Promise<void> }) {
+  return <main className="grid min-h-screen place-items-center bg-beige px-4"><section className="max-w-lg rounded-lg border border-border bg-card p-8 text-center shadow-warm"><span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gold/20 text-gold-deep"><PackageCheck /></span><h1 className="mt-5 font-display text-3xl font-semibold text-brown">Access restricted</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">Your account is signed in, but it does not have administrator access. Ask an existing administrator to grant it.</p><div className="mt-6 flex justify-center gap-3"><Button variant="outline" onClick={onLogout}>Sign out</Button></div></section></main>;
 }
 
 type AdminData = Awaited<ReturnType<typeof getAdminData>>;
@@ -125,7 +125,7 @@ function Dashboard({ data, revenue, mutate, busy }: { data: AdminData; revenue: 
     </div>
     <section className="mt-6 rounded-xl bg-card p-5 shadow-warm"><SectionTitle title="Sales — last 30 days" subtitle="Open Reports for returns and profit" /><SalesSparkChart orders={data.orders} /></section>
     <div className="mt-6 grid gap-6 xl:grid-cols-2">
-      <section className="rounded-xl bg-card p-5 shadow-warm"><SectionTitle title="Recently added products" subtitle="Newest items in your catalogue" /><div className="mt-4 divide-y divide-border">{recentProducts.map((p) => <div key={p.id} className="flex items-center gap-3 py-3"><span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-beige">{p.image_url && <img src={p.image_url} alt="" className="h-full w-full object-contain" />}</span><div className="min-w-0 flex-1"><p className="truncate font-medium text-brown">{p.name}</p><p className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString("en-IN")}</p></div><Status value={p.is_active ? "published" : "draft"} /></div>)}<Empty show={!recentProducts.length} label="No products yet" /></div></section>
+      <section className="rounded-xl bg-card p-5 shadow-warm"><SectionTitle title="Recently added products" subtitle="Newest items in your catalogue" /><div className="mt-4 divide-y divide-border">{recentProducts.map((p) => <div key={p.id} className="flex items-center gap-3 py-3"><span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-beige">{p.image_url && <AdminImg src={p.image_url} alt="" className="h-full w-full object-contain" />}</span><div className="min-w-0 flex-1"><p className="truncate font-medium text-brown">{p.name}</p><p className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString("en-IN")}</p></div><Status value={p.is_active ? "published" : "draft"} /></div>)}<Empty show={!recentProducts.length} label="No products yet" /></div></section>
       <section className="rounded-xl bg-card p-5 shadow-warm"><SectionTitle title="Recent reviews" subtitle="Latest customer feedback" /><div className="mt-4 divide-y divide-border">{data.reviews.slice(0, 5).map((r) => <div key={r.id} className="py-3"><div className="flex items-center gap-2"><p className="font-medium text-brown">{r.customer_name}</p><span className="flex text-gold">{Array.from({ length: r.rating }).map((_, i) => <Star key={i} className="h-3.5 w-3.5 fill-current" />)}</span><span className="ml-auto"><Status value={r.status} /></span></div><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{r.review}</p></div>)}<Empty show={!data.reviews.length} label="No reviews yet" /></div></section>
     </div>
     <section className="mt-6 rounded-xl bg-card p-5 shadow-warm"><SectionTitle title="Recent orders" subtitle="Latest purchases across the store" /><OrdersTable orders={data.orders.slice(0, 6)} mutate={mutate} busy={busy} /></section>
@@ -201,7 +201,7 @@ function ReviewMedia({ media }: { media: { id: string; kind: string; storage_pat
     queryKey: ["review-media-urls", media.map((m) => m.id).join(",")],
     enabled: media.length > 0,
     queryFn: async () => {
-      const { data } = await supabase.storage.from("review-media").createSignedUrls(media.map((m) => m.storage_path), 3600);
+      const { data } = await supabase.storage.from("review-media").createSignedUrls(media.map((m) => m.storage_path), 300);
       return Object.fromEntries((data ?? []).map((d) => [d.path ?? "", d.signedUrl]));
     },
   });

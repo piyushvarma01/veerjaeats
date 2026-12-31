@@ -168,6 +168,34 @@ export type Database = {
         }
         Relationships: []
       }
+      login_events: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          method: string
+          user_agent: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string
+          id?: string
+          method?: string
+          user_agent?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          method?: string
+          user_agent?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           created_at: string
@@ -216,47 +244,89 @@ export type Database = {
           },
         ]
       }
+      order_status_history: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          status: Database["public"]["Enums"]["order_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          status: Database["public"]["Enums"]["order_status"]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          status?: Database["public"]["Enums"]["order_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           admin_notes: string
+          courier_name: string
           created_at: string
           customer_id: string
           delivery: number
+          expected_delivery: string | null
           id: string
           order_number: string
           payment_method: string
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
+          tracking_number: string
+          tracking_url: string
           updated_at: string
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
           admin_notes?: string
+          courier_name?: string
           created_at?: string
           customer_id: string
           delivery?: number
+          expected_delivery?: string | null
           id?: string
           order_number: string
           payment_method?: string
           status?: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
+          tracking_number?: string
+          tracking_url?: string
           updated_at?: string
           user_id?: string | null
         }
         Update: {
           admin_notes?: string
+          courier_name?: string
           created_at?: string
           customer_id?: string
           delivery?: number
+          expected_delivery?: string | null
           id?: string
           order_number?: string
           payment_method?: string
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           total?: number
+          tracking_number?: string
+          tracking_url?: string
           updated_at?: string
           user_id?: string | null
         }
@@ -563,6 +633,7 @@ export type Database = {
       }
       reviews: {
         Row: {
+          admin_created: boolean
           city: string
           created_at: string
           customer_name: string
@@ -578,6 +649,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          admin_created?: boolean
           city?: string
           created_at?: string
           customer_name: string
@@ -592,6 +664,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          admin_created?: boolean
           city?: string
           created_at?: string
           customer_name?: string
@@ -733,6 +806,8 @@ export type Database = {
         | "delivered"
         | "cancelled"
         | "returned"
+        | "processing"
+        | "out_for_delivery"
       review_status: "pending" | "approved" | "rejected"
     }
     CompositeTypes: {
@@ -871,6 +946,8 @@ export const Constants = {
         "delivered",
         "cancelled",
         "returned",
+        "processing",
+        "out_for_delivery",
       ],
       review_status: ["pending", "approved", "rejected"],
     },

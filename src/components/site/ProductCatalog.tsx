@@ -161,6 +161,7 @@ function ProductCard({ product }: { product: CatalogProduct }) {
       sizeId: variant.id,
       sizeLabel: variant.label,
       price: variant.price,
+      mrp: variant.mrp,
       quantity: 1,
       image,
     });
@@ -223,7 +224,7 @@ function ProductCard({ product }: { product: CatalogProduct }) {
           <span className="font-display text-3xl font-semibold text-brown">{inr(variant.price)}</span>
           {variant.mrp > variant.price && (
             <>
-              <span className="text-sm text-muted-foreground line-through">{inr(variant.mrp)}</span>
+              <span className="mrp text-sm text-muted-foreground line-through"><span className="sr-only">MRP </span>{inr(variant.mrp)}</span>
               <span className="text-xs font-semibold text-leaf">
                 Save {inr(variant.mrp - variant.price)}
               </span>
@@ -243,9 +244,9 @@ function ProductCard({ product }: { product: CatalogProduct }) {
             disabled={outOfStock}
             onClick={() => {
               add();
-              openCart();
               toast.success("Added to your cart", {
                 description: `1 × ${product.short_name} (${variant.label})`,
+                action: { label: "View cart", onClick: openCart },
               });
             }}
             className="h-11 w-full bg-primary text-primary-foreground hover:bg-primary/90"
@@ -257,7 +258,7 @@ function ProductCard({ product }: { product: CatalogProduct }) {
             disabled={outOfStock}
             onClick={() => {
               add();
-              openCheckout();
+              void openCheckout();
             }}
             className="h-11 w-full"
           >

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
@@ -13,6 +13,7 @@ import { useCart } from "@/lib/cart-context";
 import { createOrder } from "@/lib/orders.functions";
 import { getCheckoutPaymentOptions } from "@/lib/storefront.functions";
 import { inr } from "@/lib/shop-data";
+import { supabase } from "@/integrations/supabase/client";
 
 const FIELDS = [
   { id: "fullName", label: "Full Name", type: "text", placeholder: "Your name", required: true, maxLength: 100 },
@@ -37,6 +38,11 @@ export function Checkout() {
   const paymentOptionsFn = useServerFn(getCheckoutPaymentOptions);
   const paymentOptions = useQuery({ queryKey: ["checkout-payment-options"], queryFn: () => paymentOptionsFn(), enabled: isCheckoutOpen, staleTime: 0 });
   const [submitting, setSubmitting] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
+  useEffect(() => {
+    if (!isCheckoutOpen) return;
+    void supabase.auth.getUser().then(({ data }) => setAccountEmail(data.user?.email ?? ""));
+  }, [isCheckoutOpen]);
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -112,6 +118,8 @@ export function Checkout() {
                         {f.label}
                       </Label>
                       <Input
+                        key={f.id === "email" ? `email-${accountEmail}` : f.id}
+                        defaultValue={f.id === "email" ? accountEmail : ""}
                         id={f.id}
                         name={f.id}
                         type={f.type}
@@ -151,7 +159,8 @@ export function Checkout() {
                           {i.sizeLabel} × {i.quantity}
                         </span>
                       </span>
-                      <span className="shrink-0 font-semibold text-brown">
+                      <span className="shrink-0 text-right font-semibold text-brown">
+                        {i.mrp && i.mrp > i.price ? <span className="mrp block text-xs text-muted-foreground line-through">MRP {inr(i.mrp * i.quantity)}</span> : null}
                         {inr(i.price * i.quantity)}
                       </span>
                     </li>

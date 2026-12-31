@@ -100,7 +100,7 @@ export function OrderSuccess() {
                 className="flex-1 border-brown/25 text-brown"
                 asChild
               >
-                <a href="#contact">View Order</a>
+                <a href="/account">View Order</a>
               </Button>
             </div>
           </motion.div>

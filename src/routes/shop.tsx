@@ -37,6 +37,6 @@ function Shop() {
     <Header logoUrl={settings.logoUrl} />
     <main><ProductCatalog products={products} /></main>
     <Footer logoUrl={settings.logoUrl} />
-    <CartDrawer /><Checkout /><OrderSuccess /><Toaster position="bottom-right" />
+    <CartDrawer /><Checkout /><OrderSuccess /><Toaster />
   </div></CartProvider>;
 }

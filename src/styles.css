@@ -207,3 +207,14 @@ a[href*="lovable.app/?utm"] {
   #print-bill, #print-bill * { visibility: visible; }
   #print-bill { position: absolute; inset: 0; padding: 16px; }
 }
+
+/* MRP (list price) is always Poppins bold, wherever it appears. */
+@utility mrp {
+  font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+}
+
+/* Notifications fade and slide in exactly 0.3s. */
+[data-sonner-toast] {
+  transition: transform 0.3s ease, opacity 0.3s ease, height 0.3s ease, box-shadow 0.2s !important;
+}

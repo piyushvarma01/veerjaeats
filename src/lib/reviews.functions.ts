@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { productReviews } from "./review-selection";
+import { canReview } from "./order-tracking";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
@@ -13,12 +14,17 @@ export const getMyOrders = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const [orders, reviews] = await Promise.all([
-      db.from("orders").select("id,order_number,status,total,created_at,order_items(id,product_id,product_name,size_label,quantity,price)")
+      db.from("orders").select("id,order_number,status,subtotal,delivery,total,payment_method,created_at,tracking_number,courier_name,tracking_url,expected_delivery,customers(full_name,mobile,address,city,state,pin),order_items(id,product_id,product_name,size_label,quantity,price),order_status_history(status,created_at)")
         .eq("user_id", context.userId).order("created_at", { ascending: false }),
-      db.from("reviews").select("id,order_id,product_id,status,rating").eq("user_id", context.userId),
+      db.from("reviews").select("id,order_id,product_id,status,rating,review,created_at").eq("user_id", context.userId).order("created_at", { ascending: false }),
     ]);
-    if (orders.error) throw new Error("Could not load your orders");
-    return { orders: orders.data ?? [], reviews: reviews.data ?? [], email: (context.claims as { email?: string }).email ?? "" };
+    if (orders.error) { console.error("My orders failed", orders.error); throw new Error("Could not load your orders"); }
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const ids = [...new Set((orders.data ?? []).flatMap((o) => o.order_items.map((i) => i.product_id)).filter((id) => uuid.test(id)))];
+    const products = ids.length ? await db.from("products").select("id,slug,name,image_url").in("id", ids) : { data: [] };
+    const productMap: Record<string, { slug: string; name: string; image: string | null }> = {};
+    for (const p of products.data ?? []) productMap[p.id] = { slug: p.slug, name: p.name, image: p.image_url };
+    return { orders: orders.data ?? [], reviews: reviews.data ?? [], products: productMap, email: (context.claims as { email?: string }).email ?? "" };
   });
 
 const submitSchema = z.object({
@@ -27,7 +33,7 @@ const submitSchema = z.object({
   name: z.string().trim().min(2).max(100),
   city: z.string().trim().max(100),
   rating: z.number().int().min(1).max(5),
-  review: z.string().trim().min(5).max(2000),
+  review: z.string().trim().max(2000),
   media: z.array(z.object({ path: z.string().min(5).max(300), kind: z.enum(["photo", "video"]) })).max(7),
 });
 
@@ -44,7 +50,7 @@ export const submitReview = createServerFn({ method: "POST" })
     const { data: order } = await context.supabase.from("orders")
       .select("id,status,order_items(product_id)").eq("id", data.orderId).eq("user_id", context.userId).maybeSingle();
     if (!order) throw new Error("Order not found");
-    if (order.status !== "delivered") throw new Error("You can review once your order is delivered");
+    if (!canReview(order.status)) throw new Error("You can review once your order is delivered");
     if (!order.order_items.some((i) => i.product_id === data.productId)) throw new Error("This product isn't in that order");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

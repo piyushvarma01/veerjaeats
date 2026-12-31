@@ -111,7 +111,7 @@ function ProductPage() {
         <CartDrawer />
         <Checkout />
         <OrderSuccess />
-        <Toaster position="bottom-right" />
+        <Toaster />
       </div>
     </CartProvider>
   );
@@ -189,7 +189,7 @@ function Details({ product, avg, count, variantId, setVariantId }: { product: Ca
   const quantity = Math.min(qty, maxQty);
   const pct = (v: { mrp: number; price: number }) => (v.mrp > v.price ? Math.round(((v.mrp - v.price) / v.mrp) * 100) : 0);
   const discount = pct(variant);
-  const add = () => addItem({ productId: product.id, name: product.name, sizeId: variant.id, sizeLabel: variant.label, price: variant.price, quantity, image: imagesFor(product, variant.id)[0]?.url ?? gheeJar });
+  const add = () => addItem({ productId: product.id, name: product.name, sizeId: variant.id, sizeLabel: variant.label, price: variant.price, mrp: variant.mrp, quantity, image: imagesFor(product, variant.id)[0]?.url ?? gheeJar });
   return (
     <div className="min-w-0">
       {product.category && <p className="text-xs font-semibold tracking-wide text-gold-deep uppercase">{product.category.name}</p>}
@@ -200,7 +200,7 @@ function Details({ product, avg, count, variantId, setVariantId }: { product: Ca
       </div>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <span className="font-display text-4xl font-semibold text-leaf">{inr(variant.price)}</span>
-        {discount > 0 && <span className="pb-1 text-muted-foreground line-through">{inr(variant.mrp)}</span>}
+        {discount > 0 && <span className="mrp pb-1 text-muted-foreground line-through">MRP {inr(variant.mrp)}</span>}
         {discount > 0 && <span className="mb-1 rounded bg-leaf/12 px-2 py-0.5 text-xs font-bold text-leaf">{discount}% off</span>}
       </div>
       {discount > 0 && <p className="mt-1 text-sm font-medium text-leaf">You save {inr(variant.mrp - variant.price)} per pack</p>}
@@ -227,7 +227,7 @@ function Details({ product, avg, count, variantId, setVariantId }: { product: Ca
                 {d > 0 && <span className="absolute -top-2 right-2 rounded bg-leaf px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{d}% off</span>}
                 <span className="block text-sm font-semibold text-foreground">{v.label}</span>
                 <span className="mt-0.5 block text-sm font-semibold text-leaf">{inr(v.price)}</span>
-                {d > 0 && <span className="block text-xs text-muted-foreground line-through">{inr(v.mrp)}</span>}
+                {d > 0 && <span className="mrp block text-xs text-muted-foreground line-through">{inr(v.mrp)}</span>}
                 {v.stock <= 0 && <span className="block text-[11px] font-semibold text-destructive">Out of stock</span>}
               </button>
             );
@@ -249,8 +249,8 @@ function Details({ product, avg, count, variantId, setVariantId }: { product: Ca
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <Button variant="outline" disabled={out} className="h-12 border-gold text-foreground" onClick={() => { add(); openCart(); toast.success("Added to your cart"); }}><ShoppingBag className="mr-2 h-4 w-4" /> Add to Cart</Button>
-        <Button variant="purchase" disabled={out} className="h-12" onClick={() => { add(); openCheckout(); }}><Zap className="h-4 w-4" /> Buy Now</Button>
+        <Button variant="outline" disabled={out} className="h-12 border-gold text-foreground" onClick={() => { add(); toast.success("Added to your cart", { description: `${quantity} × ${product.name} (${variant.label})`, action: { label: "View cart", onClick: openCart } }); }}><ShoppingBag className="mr-2 h-4 w-4" /> Add to Cart</Button>
+        <Button variant="purchase" disabled={out} className="h-12" onClick={() => { add(); void openCheckout(); }}><Zap className="h-4 w-4" /> Buy Now</Button>
       </div>
       {settings?.whatsapp_number ? <Button asChild disabled={out} variant="outline" className="mt-3 h-12 w-full border-leaf text-leaf"><a aria-disabled={out} href={out ? undefined : whatsappOrderLink(settings.whatsapp_number, { name: product.name, variant: variant.label, quantity, price: variant.price, url: `https://veerjaeats.com/product/${encodeURIComponent(product.slug)}` }) ?? undefined} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a></Button> : <><Button disabled variant="outline" className="mt-3 h-12 w-full">Order on WhatsApp</Button><p className="mt-2 text-xs text-muted-foreground">WhatsApp ordering is unavailable until the store adds a contact number.</p></>}
     </div>
@@ -392,7 +392,7 @@ function Recommendation({ product }: { product: CatalogProduct }) {
       <div className="aspect-square p-4"><img src={img?.url} alt={img?.alt || product.name} loading="lazy" className="h-full w-full object-contain transition-transform group-hover:scale-[1.03]" /></div>
       <div className="p-4 pt-0">
         <p className="line-clamp-2 text-sm font-semibold text-foreground">{product.name}</p>
-        {v && <p className="mt-1 text-sm"><span className="font-semibold text-foreground">{inr(v.price)}</span>{v.mrp > v.price && <span className="ml-2 text-xs text-muted-foreground line-through">{inr(v.mrp)}</span>}</p>}
+        {v && <p className="mt-1 text-sm"><span className="font-semibold text-foreground">{inr(v.price)}</span>{v.mrp > v.price && <span className="mrp ml-2 text-xs text-muted-foreground line-through">{inr(v.mrp)}</span>}</p>}
       </div>
     </Link>
   );

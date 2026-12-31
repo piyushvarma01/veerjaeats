@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { featuredReviews } from "./review-selection";
 import { emptyContact } from "./contact-settings";
+import { orderPackSizes } from "./catalog-selection";
 import type { Database } from "@/integrations/supabase/types";
 
 function publicClient() {
@@ -55,9 +56,9 @@ export const getStorefrontProducts = createServerFn({ method: "GET" }).handler(a
       images: [...product_images]
         .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
         .map((image) => ({ url: image.image_url, alt: image.alt_text, variantId: image.variant_id })),
-      product_variants: product.product_variants
+      product_variants: orderPackSizes(product.product_variants
         .filter((variant) => variant.is_active)
-        .sort((a, b) => a.sort_order - b.sort_order || a.price - b.price),
+        .sort((a, b) => a.sort_order - b.sort_order || a.price - b.price)),
     })).filter((product) => product.product_variants.length > 0);
   } catch (error) {
     console.error("[Storefront products]", error);

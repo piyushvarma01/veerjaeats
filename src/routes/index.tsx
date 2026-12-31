@@ -18,7 +18,8 @@ import { Footer } from "@/components/site/Footer";
 import { CartDrawer } from "@/components/site/CartDrawer";
 import { Checkout } from "@/components/site/Checkout";
 import { OrderSuccess } from "@/components/site/OrderSuccess";
-import { getApprovedReviews, getSiteSettings, getGalleryImages, getSiteImages } from "@/lib/storefront.functions";
+import { getApprovedReviews, getSiteSettings, getGalleryImages, getSiteImages, getStorefrontProducts } from "@/lib/storefront.functions";
+import { ProductCatalog } from "@/components/site/ProductCatalog";
 
 const TITLE = "Veerja Eats | Premium A2 Cow Ghee, Bilona Churned";
 const DESCRIPTION =
@@ -40,6 +41,7 @@ const galleryQuery = queryOptions({
   queryFn: () => getGalleryImages(),
 });
 
+const productsQuery = queryOptions({ queryKey: ["storefront-products"], queryFn: () => getStorefrontProducts() });
 const siteImagesQuery = queryOptions({ queryKey: ["storefront-site-images"], queryFn: () => getSiteImages() });
 
 export const Route = createFileRoute("/")({
@@ -49,6 +51,7 @@ export const Route = createFileRoute("/")({
       context.queryClient.ensureQueryData(settingsQuery),
       context.queryClient.ensureQueryData(galleryQuery),
       context.queryClient.ensureQueryData(siteImagesQuery),
+      context.queryClient.ensureQueryData(productsQuery),
     ]);
 
   },
@@ -72,6 +75,7 @@ function Index() {
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const { data: gallery } = useSuspenseQuery(galleryQuery);
   const { data: siteImages } = useSuspenseQuery(siteImagesQuery);
+  const { data: products } = useSuspenseQuery(productsQuery);
   return (
     <SiteImagesProvider images={siteImages}>
     <CartProvider>
@@ -80,6 +84,7 @@ function Index() {
 
         <main>
           <Hero />
+          {products.length > 0 && <ProductCatalog products={products} />}
           <Benefits />
           <WhyUs />
           <Process />
@@ -93,7 +98,7 @@ function Index() {
         <CartDrawer />
         <Checkout />
         <OrderSuccess />
-        <Toaster position="bottom-right" />
+        <Toaster />
       </div>
     </CartProvider>
     </SiteImagesProvider>

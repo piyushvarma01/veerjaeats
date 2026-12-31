@@ -9,12 +9,14 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { label: "Home", href: "#home" },
+  { label: "Shop", href: "" },
   { label: "Why Veerja Eats", href: "#why" },
   { label: "Our Process", href: "#process" },
   { label: "Reviews", href: "#reviews" },
   { label: "FAQ", href: "#faq" },
   { label: "Contact", href: "#contact" },
 ];
+const NAV_LINK = "relative text-sm font-medium text-foreground/75 transition-colors after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all hover:text-brown hover:after:w-full";
 
 export function Header({ logoUrl }: { logoUrl?: string | null }) {
   const { count, openCart } = useCart();
@@ -59,16 +61,9 @@ export function Header({ logoUrl }: { logoUrl?: string | null }) {
         </a>
 
         <nav className="hidden justify-center gap-6 lg:flex">
-          <Link to="/shop" className="text-sm font-medium text-foreground/75 hover:text-brown">Shop</Link>
-          {LINKS.map((l) => (
-            <a
-              key={l.href}
-              href={`/${l.href}`}
-              className="relative text-sm font-medium text-foreground/75 transition-colors after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all hover:text-brown hover:after:w-full"
-            >
-              {l.label}
-            </a>
-          ))}
+          {LINKS.map((l) => l.href
+            ? <a key={l.label} href={`/${l.href}`} className={NAV_LINK}>{l.label}</a>
+            : <Link key={l.label} to="/shop" className={NAV_LINK}>{l.label}</Link>)}
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -123,17 +118,9 @@ export function Header({ logoUrl }: { logoUrl?: string | null }) {
             className="overflow-hidden border-t border-border bg-background/95 backdrop-blur-xl lg:hidden"
           >
             <div className="flex flex-col px-4 py-2 sm:px-6">
-              <Link to="/shop" onClick={() => setOpen(false)} className="border-b border-border/60 py-3 text-sm font-medium text-foreground/80">Shop</Link>
-              {LINKS.map((l) => (
-                <a
-                  key={l.href}
-                  href={`/${l.href}`}
-                  onClick={() => setOpen(false)}
-                  className="border-b border-border/60 py-3 text-sm font-medium text-foreground/80 last:border-0"
-                >
-                  {l.label}
-                </a>
-              ))}
+              {LINKS.map((l) => l.href
+                ? <a key={l.label} href={`/${l.href}`} onClick={() => setOpen(false)} className="border-b border-border/60 py-3 text-sm font-medium text-foreground/80 last:border-0">{l.label}</a>
+                : <Link key={l.label} to="/shop" onClick={() => setOpen(false)} className="border-b border-border/60 py-3 text-sm font-medium text-foreground/80">{l.label}</Link>)}
             </div>
           </motion.nav>
         )}

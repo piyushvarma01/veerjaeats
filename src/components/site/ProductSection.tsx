@@ -97,7 +97,7 @@ export function ProductSection() {
               <span className="font-display text-4xl font-semibold text-brown">
                 {inr(size.price)}
               </span>
-              <span className="text-base text-muted-foreground line-through">{inr(size.mrp)}</span>
+              <span className="mrp text-base text-muted-foreground line-through">{inr(size.mrp)}</span>
               <span className="rounded-full bg-leaf/12 px-2.5 py-1 text-xs font-semibold text-leaf">
                 Save {inr(size.mrp - size.price)}
               </span>

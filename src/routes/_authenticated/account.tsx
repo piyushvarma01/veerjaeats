@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Camera, Loader2, LogOut, Package, Star, Video, X } from "lucide-react";
+import { ArrowLeft, Camera, Check, ChevronDown, ChevronUp, CreditCard, Loader2, LogOut, MapPin, Package, Star, Truck, Video, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -15,11 +15,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { toWebP } from "@/lib/image-webp";
 import { getMyOrders, submitReview } from "@/lib/reviews.functions";
 import { inr } from "@/lib/shop-data";
+import { canReview, paymentStatus, statusLabel, trackingSteps } from "@/lib/order-tracking";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({ meta: [
-    { title: "My Account & Orders — Veerja Eats" },
+    { title: "My Orders & Tracking — Veerja Eats" },
     { name: "description", content: "See your Veerja Eats orders and review the products you bought." },
     { property: "og:title", content: "My Account — Veerja Eats" },
     { property: "og:description", content: "Your Veerja Eats orders and reviews." },
@@ -29,22 +31,44 @@ export const Route = createFileRoute("/_authenticated/account")({
 });
 
 type Target = { orderId: string; productId: string; productName: string };
+type MyOrders = Awaited<ReturnType<typeof getMyOrders>>;
+type Order = MyOrders["orders"][number];
+
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+/** Refreshes the order list the moment the store changes an order's status, with a timed refresh as backup. */
+function useLiveOrders() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const channel = supabase
+      .channel(`my-order-status-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_status_history" }, () => { void qc.invalidateQueries({ queryKey: ["my-orders"] }); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [qc]);
+}
 
 function AccountPage() {
   const fetchOrders = useServerFn(getMyOrders);
-  const q = useQuery({ queryKey: ["my-orders"], queryFn: () => fetchOrders() });
+  const q = useQuery({ queryKey: ["my-orders"], queryFn: () => fetchOrders(), refetchInterval: 20000, refetchOnWindowFocus: true });
   const qc = useQueryClient(); const navigate = useNavigate();
   const [target, setTarget] = useState<Target | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  useLiveOrders();
   const signOut = async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); await navigate({ to: "/", replace: true }); };
 
   return (
     <main className="min-h-screen bg-background">
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Back to shop</Link>
-          <Button variant="outline" size="sm" onClick={signOut}><LogOut /> Sign out</Button>
+      <header className="border-b border-gold/30 bg-brown">
+        <div className="mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
+          <Link to="/" aria-label="Veerja Eats home" className="min-w-0"><BrandLogo tone="light" className="h-11" /></Link>
+          <Button variant="outline" size="sm" onClick={signOut} className="shrink-0 border-cream/40 bg-transparent text-cream hover:bg-cream/10 hover:text-cream"><LogOut /> Sign out</Button>
         </div>
-        <h1 className="mt-6 font-display text-4xl font-semibold text-foreground">My orders</h1>
+      </header>
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+        <Link to="/shop" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Continue shopping</Link>
+        <h1 className="mt-5 font-display text-4xl font-semibold text-foreground">My orders</h1>
         {q.data?.email && <p className="mt-1 text-sm text-muted-foreground">Signed in as {q.data.email}</p>}
 
         {q.isLoading && <div className="grid place-items-center py-20"><Loader2 className="h-7 w-7 animate-spin text-gold-deep" /></div>}
@@ -53,37 +77,114 @@ function AccountPage() {
           <div className="mt-10 rounded-xl border border-border bg-card p-10 text-center">
             <Package className="mx-auto h-10 w-10 text-gold-deep" />
             <p className="mt-3 font-medium text-foreground">No orders yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">Orders you place while signed in will show up here.</p>
-            <Button asChild className="mt-5"><Link to="/" hash="our-ghee">Shop now</Link></Button>
+            <p className="mt-1 text-sm text-muted-foreground">Orders you place will show up here with live tracking.</p>
+            <Button asChild className="mt-5"><Link to="/shop">Shop now</Link></Button>
           </div>
         )}
         <div className="mt-8 space-y-4">
           {q.data?.orders.map((order) => (
-            <article key={order.id} className="rounded-xl border border-border bg-card p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><p className="font-semibold text-foreground">Order #{order.order_number}</p><p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p></div>
-                <div className="flex items-center gap-3"><span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold capitalize", order.status === "delivered" ? "bg-leaf/12 text-leaf" : order.status === "cancelled" ? "bg-secondary text-muted-foreground" : "bg-gold/20 text-gold-deep")}>{order.status}</span><span className="font-semibold">{inr(order.total)}</span></div>
-              </div>
-              <ul className="mt-4 divide-y divide-border">
-                {order.order_items.map((item) => {
-                  const done = q.data.reviews.find((r) => r.order_id === order.id && r.product_id === item.product_id);
-                  return (
-                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                      <p className="text-sm text-foreground">{item.product_name} <span className="text-muted-foreground">· {item.size_label} × {item.quantity}</span></p>
-                      {order.status === "delivered" && (done
-                        ? <span className="text-xs text-muted-foreground">{done.status === "approved" ? "Review published" : done.status === "pending" ? "Review waiting for approval" : "Review not published"}</span>
-                        : <Button size="sm" variant="outline" onClick={() => setTarget({ orderId: order.id, productId: item.product_id, productName: item.product_name })}><Star /> Write a review</Button>)}
-                    </li>
-                  );
-                })}
-              </ul>
-            </article>
+            <OrderCard key={order.id} order={order} data={q.data} expanded={open === order.id} onToggle={() => setOpen(open === order.id ? null : order.id)} onReview={setTarget} />
           ))}
         </div>
+
+        {q.data && q.data.reviews.length > 0 && (
+          <section className="mt-12">
+            <h2 className="font-display text-3xl font-semibold text-foreground">My reviews</h2>
+            <ul className="mt-5 space-y-3">
+              {q.data.reviews.map((r) => (
+                <li key={r.id} className="rounded-xl border border-border bg-card p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-medium text-foreground">{(r.product_id && q.data.products[r.product_id]?.name) || "Product"}</p>
+                    <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", r.status === "approved" ? "bg-leaf/12 text-leaf" : r.status === "pending" ? "bg-gold/20 text-gold-deep" : "bg-secondary text-muted-foreground")}>{r.status === "approved" ? "Published" : r.status === "pending" ? "Waiting for approval" : "Not published"}</span>
+                  </div>
+                  <p className="mt-1 flex items-center gap-2 text-sm"><span className="flex text-gold" aria-label={`${r.rating} out of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={cn("h-4 w-4", n <= r.rating ? "fill-current" : "opacity-30")} />)}</span><span className="text-xs text-muted-foreground">{day(r.created_at)}</span></p>
+                  {r.review && <p className="mt-2 text-sm leading-6 text-muted-foreground">{r.review}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
       <ReviewDialog target={target} onClose={() => setTarget(null)} onDone={() => { setTarget(null); void q.refetch(); }} />
-      <Toaster position="bottom-right" />
+      <Toaster />
     </main>
+  );
+}
+
+function OrderCard({ order, data, expanded, onToggle, onReview }: { order: Order; data: MyOrders; expanded: boolean; onToggle: () => void; onReview: (t: Target) => void }) {
+  const steps = trackingSteps(order.status, order.order_status_history);
+  const stopped = order.status === "cancelled" || order.status === "returned";
+  const c = order.customers;
+  return (
+    <article className="rounded-xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><p className="font-semibold text-foreground">Order #{order.order_number}</p><p className="text-xs text-muted-foreground">Placed on {when(order.created_at)}</p></div>
+        <div className="flex items-center gap-3"><span data-testid="order-status" className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", order.status === "delivered" ? "bg-leaf/12 text-leaf" : stopped ? "bg-secondary text-muted-foreground" : "bg-gold/20 text-gold-deep")}>{statusLabel(order.status)}</span><span className="font-semibold">{inr(order.total)}</span></div>
+      </div>
+      <ul className="mt-4 divide-y divide-border">
+        {order.order_items.map((item) => {
+          const done = data.reviews.find((r) => r.order_id === order.id && r.product_id === item.product_id);
+          const product = data.products[item.product_id];
+          return (
+            <li key={item.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-beige/50">{product?.image ? <img src={product.image} alt={item.product_name} loading="lazy" width={64} height={64} className="h-full w-full object-contain" /> : <Package className="h-6 w-6 text-gold-deep" />}</span>
+              <div className="min-w-0"><p className="truncate text-sm font-medium text-foreground">{item.product_name}</p><p className="text-xs text-muted-foreground">{item.size_label} · Qty {item.quantity} · {inr(item.price)} each</p></div>
+              <div className="col-span-2 sm:col-span-1 sm:text-right">
+                {canReview(order.status) && (done
+                  ? <span className="text-xs text-muted-foreground">{done.status === "approved" ? "Review published" : done.status === "pending" ? "Review waiting for approval" : "Review not published"}</span>
+                  : <Button size="sm" variant="outline" onClick={() => onReview({ orderId: order.id, productId: item.product_id, productName: item.product_name })}><Star /> Rate & review</Button>)}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <Button variant="outline" size="sm" onClick={onToggle} aria-expanded={expanded} className="mt-2">{expanded ? <ChevronUp /> : <ChevronDown />}{expanded ? "Hide order details" : "View order & tracking"}</Button>
+
+      {expanded && (
+        <div className="mt-5 border-t border-border pt-5">
+          {stopped && <p className="mb-4 rounded-md bg-secondary px-3 py-2 text-sm font-medium text-foreground">This order was {order.status}.</p>}
+          <h3 className="font-display text-xl font-semibold text-foreground">Order tracking</h3>
+          <ol className="mt-4 grid gap-0 md:grid-cols-7" aria-label="Order tracking timeline">
+            {steps.map((step, i) => (
+              <li key={step.status} aria-current={step.current ? "step" : undefined} className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-3 pb-5 last:pb-0 md:block md:pb-0 md:text-center">
+                {i < steps.length - 1 && <span aria-hidden="true" className={cn("absolute top-7 left-3.5 h-full w-0.5 md:top-3.5 md:left-1/2 md:h-0.5 md:w-full", steps[i + 1]?.done ? "bg-leaf" : "bg-border")} />}
+                <span className={cn("relative z-10 grid h-7 w-7 place-items-center rounded-full border-2 md:mx-auto", step.done ? "border-leaf bg-leaf text-cream" : "border-border bg-card text-muted-foreground", step.current && !stopped && "ring-4 ring-leaf/20")}>{step.done ? <Check className="h-4 w-4" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}</span>
+                <div className="min-w-0 md:mt-2 md:px-1">
+                  <p className={cn("text-sm font-medium", step.done ? "text-foreground" : "text-muted-foreground")}>{step.label}</p>
+                  <p className="text-xs text-muted-foreground">{step.at ? when(step.at) : step.done ? "" : "Pending"}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+            <div className="rounded-lg border border-border p-4">
+              <dt className="flex items-center gap-2 font-semibold text-foreground"><Truck className="h-4 w-4 text-leaf" /> Delivery</dt>
+              <dd className="mt-2 space-y-1 text-muted-foreground">
+                <p>Expected delivery: <span className="font-medium text-foreground">{order.expected_delivery ? day(order.expected_delivery) : "We'll update this soon"}</span></p>
+                {order.courier_name && <p>Courier: <span className="font-medium text-foreground">{order.courier_name}</span></p>}
+                {order.tracking_number && <p>Tracking number: <span className="font-medium text-foreground">{order.tracking_number}</span></p>}
+                {order.tracking_url && <a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="inline-block font-medium text-leaf underline">Track with courier</a>}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-border p-4">
+              <dt className="flex items-center gap-2 font-semibold text-foreground"><MapPin className="h-4 w-4 text-leaf" /> Delivery address</dt>
+              <dd className="mt-2 text-muted-foreground">{c ? <><p className="font-medium text-foreground">{c.full_name}</p><p>{c.address}</p><p>{c.city}, {c.state} – {c.pin}</p><p>Phone: {c.mobile}</p></> : "Not available"}</dd>
+            </div>
+            <div className="rounded-lg border border-border p-4 sm:col-span-2">
+              <dt className="flex items-center gap-2 font-semibold text-foreground"><CreditCard className="h-4 w-4 text-leaf" /> Payment</dt>
+              <dd className="mt-2 grid gap-1 text-muted-foreground sm:grid-cols-2">
+                <p>Method: <span className="font-medium text-foreground">{order.payment_method}</span></p>
+                <p>Status: <span className="font-medium text-foreground">{paymentStatus(order.status)}</span></p>
+                <p>Items total: <span className="font-medium text-foreground">{inr(order.subtotal)}</span></p>
+                <p>Delivery: <span className="font-medium text-foreground">{order.delivery === 0 ? "Free" : inr(order.delivery)}</span></p>
+                <p className="sm:col-span-2">Total amount: <span className="text-base font-semibold text-foreground">{inr(order.total)}</span></p>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -153,7 +254,7 @@ function ReviewDialog({ target, onClose, onDone }: { target: Target | null; onCl
             <div><Label htmlFor="rv-name">Your name</Label><Input id="rv-name" name="name" required minLength={2} maxLength={100} /></div>
             <div><Label htmlFor="rv-city">City</Label><Input id="rv-city" name="city" maxLength={100} /></div>
           </div>
-          <div><Label htmlFor="rv-text">Your review</Label><Textarea id="rv-text" name="review" required minLength={5} maxLength={2000} rows={4} placeholder="How did you like it?" /></div>
+          <div><Label htmlFor="rv-text">Your review (optional)</Label><Textarea id="rv-text" name="review" maxLength={2000} rows={4} placeholder="How did you like it?" /></div>
           <div>
             <Label>Photos & videos (optional)</Label>
             <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed border-gold-deep/35 bg-beige/50 p-4 text-sm text-brown hover:bg-gold/5">

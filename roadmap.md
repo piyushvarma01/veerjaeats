@@ -16,3 +16,6 @@
 
 - [x] Website brief: Shop-only listings and shopping links; Why Veerja page; dynamic contact settings; WhatsApp orders; product-only reviews and admin featured review management; browser and rule checks passed.
 - [ ] Owner to enter real public contact details in Settings; WhatsApp ordering stays unavailable until a number is saved.
+
+- [x] Admin access limited to piyushkumar7157@gmail.com (owner's choice, 31 Dec 2026).
+- [ ] Dec 31 upgrade: home products, 1 L first, MRP style, menu order, reviews, login before checkout, customer accounts, cart notice, order tracking, sign-in design + logo, private admin sign-in — built; checks in progress.

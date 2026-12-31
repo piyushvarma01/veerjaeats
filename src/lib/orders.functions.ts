@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireCod } from "./payment-methods";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const itemSchema = z.object({
   productId: z.string().min(1), name: z.string().min(1), sizeId: z.string().min(1),
@@ -15,20 +16,15 @@ const checkoutSchema = z.object({
 });
 
 export const createOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input) => checkoutSchema.parse(input))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: paymentSettings, error: paymentError } = await supabaseAdmin.from("payment_settings").select("cod_enabled").eq("id", true).single();
     if (paymentError) throw new Error("Could not verify payment availability. Please try again.");
     requireCod(paymentSettings.cod_enabled, data.paymentMethod);
-    // Link the order to the signed-in customer, verified from their session token.
-    let userId: string | null = null;
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const auth = getRequest().headers.get("authorization");
-    if (auth?.startsWith("Bearer ")) {
-      const { data: u } = await supabaseAdmin.auth.getUser(auth.slice(7));
-      userId = u.user?.id ?? null;
-    }
+    // Orders need a signed-in customer; the middleware has already verified the session.
+    const userId = context.userId;
     // Never trust prices from the browser: load real prices and stock.
     const ids = [...new Set(data.items.map((i) => i.sizeId))];
     const { data: variants, error: vErr } = await supabaseAdmin.from("product_variants")

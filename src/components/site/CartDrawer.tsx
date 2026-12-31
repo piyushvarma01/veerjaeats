@@ -108,7 +108,8 @@ export function CartDrawer() {
                                 <Plus className="h-3.5 w-3.5" />
                               </button>
                             </div>
-                            <span className="text-sm font-semibold text-brown">
+                            <span className="text-right text-sm font-semibold text-brown">
+                              {item.mrp && item.mrp > item.price ? <span className="mrp mr-1.5 text-xs text-muted-foreground line-through">{inr(item.mrp * item.quantity)}</span> : null}
                               {inr(item.price * item.quantity)}
                             </span>
                           </div>
@@ -145,7 +146,7 @@ export function CartDrawer() {
                 </dl>
                 <Button
                   size="lg"
-                  onClick={openCheckout}
+                  onClick={() => void openCheckout()}
                   className="mt-4 w-full bg-gradient-to-r from-gold to-gold-deep text-primary-foreground shadow-warm hover:opacity-95"
                 >
                   Proceed to Checkout

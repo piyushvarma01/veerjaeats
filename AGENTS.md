@@ -18,3 +18,6 @@
 - Administrator access is granted only by an existing administrator or directly in the database; the app has no self-service claim path. Why: a claim shortcut lets any signed-in user take over the store.
 - Public image routes serve a file only while a published record references it; admin screens render stored photos with AdminImg, which falls back to a short-lived signed link. Why: hidden products and gallery items must not leak, but admins still need to see them.
 - Internal columns (cost prices, non-COD payment switches) are withheld from visitors with column-level grants, so public queries must list columns explicitly instead of selecting everything. Why: row rules alone expose every column.
+- Order status changes are logged by a database trigger into a history table; the customer order page listens to that table live and also refreshes on a timer. Why: the customer sees admin updates without reloading, and the full order row never travels over the live channel.
+- Checkout and order creation require a signed-in session, verified on the server; the cart is kept in browser storage only so it survives the sign-in step. Why: every order must belong to an account.
+- Admins never edit the name, rating or text of a customer-written review; the server ignores those fields unless the review was created by the store. Why: genuine ratings must stay genuine.

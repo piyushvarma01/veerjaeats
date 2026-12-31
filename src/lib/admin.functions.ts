@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { ORDER_STATUSES } from "./order-tracking";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -30,7 +31,7 @@ export const getAdminData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = await getAdminClientFor(context.userId);
     const [orders, products, customers, reviews, reels, messages, categories, settings] = await Promise.all([
-      db.from("orders").select("*, customers(*), order_items(*)").order("created_at", { ascending: false }),
+      db.from("orders").select("*, customers(*), order_items(*), order_status_history(status,created_at)").order("created_at", { ascending: false }),
       db
         .from("products")
         .select("*, product_variants(*), product_images(*)")
@@ -123,10 +124,11 @@ const categoryFields = {
 };
 
 export const mutationSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("orderStatus"), id: z.string().uuid(), value: z.enum(["new", "confirmed", "packed", "shipped", "delivered", "cancelled", "returned"]) }),
+  z.object({ action: z.literal("orderStatus"), id: z.string().uuid(), value: z.enum(ORDER_STATUSES) }),
+  z.object({ action: z.literal("orderTracking"), id: z.string().uuid(), trackingNumber: z.string().trim().max(80), courierName: z.string().trim().max(80), trackingUrl: z.string().trim().max(500).refine((v) => v === "" || /^https:\/\/[^\s]+$/.test(v), "Tracking link must start with https://"), expectedDelivery: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() }),
   z.object({ action: z.literal("reviewStatus"), id: z.string().uuid(), value: z.enum(["pending", "approved", "rejected"]) }),
-  z.object({ action: z.literal("updateReview"), id: z.string().uuid(), customerName: z.string().trim().min(2).max(100), city: z.string().trim().max(100), rating: z.number().int().min(1).max(5), review: z.string().trim().min(2).max(2000), status: z.enum(["pending", "approved", "rejected"]), productId: z.string().uuid().nullable().optional(), featured: z.boolean().optional() }),
-  z.object({ action: z.literal("createReview"), customerName: z.string().trim().min(2).max(100), city: z.string().trim().max(100), rating: z.number().int().min(1).max(5), review: z.string().trim().min(2).max(2000), status: z.enum(["pending", "approved", "rejected"]), productId: z.string().uuid().nullable(), featured: z.boolean() }),
+  z.object({ action: z.literal("updateReview"), id: z.string().uuid(), customerName: z.string().trim().min(2).max(100), city: z.string().trim().max(100), rating: z.number().int().min(1).max(5), review: z.string().trim().max(2000), status: z.enum(["pending", "approved", "rejected"]), productId: z.string().uuid().nullable().optional(), featured: z.boolean().optional() }),
+  z.object({ action: z.literal("createReview"), customerName: z.string().trim().min(2).max(100), city: z.string().trim().max(100), rating: z.number().int().min(1).max(5), review: z.string().trim().max(2000), status: z.enum(["pending", "approved", "rejected"]), productId: z.string().uuid().nullable(), featured: z.boolean() }),
   z.object({ action: z.literal("deleteReview"), id: z.string().uuid() }),
   z.object({ action: z.literal("messageStatus"), id: z.string().uuid(), value: z.enum(["unread", "read", "resolved"]) }),
   z.object({ action: z.literal("toggleProduct"), id: z.string().uuid(), value: z.boolean() }),
@@ -210,9 +212,16 @@ export const mutateAdminData = createServerFn({ method: "POST" })
     let createdId: string | null = null;
     if (data.action === "orderStatus") result = await db.from("orders").update({ status: data.value }).eq("id", data.id);
     else if (data.action === "reviewStatus") result = await db.from("reviews").update({ status: data.value }).eq("id", data.id);
-    else if (data.action === "updateReview") result = await db.from("reviews").update({ customer_name: data.customerName, city: data.city, rating: data.rating, review: data.review, status: data.status, ...(data.productId !== undefined ? { product_id: data.productId } : {}), ...(data.featured !== undefined ? { is_featured: data.featured } : {}) }).eq("id", data.id);
+    else if (data.action === "orderTracking") result = await db.from("orders").update({ tracking_number: data.trackingNumber, courier_name: data.courierName, tracking_url: data.trackingUrl, expected_delivery: data.expectedDelivery }).eq("id", data.id);
+    else if (data.action === "updateReview") {
+      const { data: existing, error: readError } = await db.from("reviews").select("admin_created,order_id").eq("id", data.id).single();
+      if (readError) throw readError;
+      // A genuine customer's name, rating and words are never changed; only visibility, featuring and (when not order-linked) the product.
+      const content = existing.admin_created ? { customer_name: data.customerName, city: data.city, rating: data.rating, review: data.review } : {};
+      result = await db.from("reviews").update({ ...content, status: data.status, ...(data.productId !== undefined && !existing.order_id ? { product_id: data.productId } : {}), ...(data.featured !== undefined ? { is_featured: data.featured } : {}) }).eq("id", data.id);
+    }
     else if (data.action === "createReview") {
-      result = await db.from("reviews").insert({ customer_name: data.customerName, city: data.city, rating: data.rating, review: data.review, status: data.status, product_id: data.productId, is_featured: data.featured }).select("id").single();
+      result = await db.from("reviews").insert({ customer_name: data.customerName, city: data.city, rating: data.rating, review: data.review, status: data.status, product_id: data.productId, is_featured: data.featured, admin_created: true }).select("id").single();
       createdId = result.data?.id ?? null;
     }
     else if (data.action === "deleteReview") result = await db.from("reviews").delete().eq("id", data.id);

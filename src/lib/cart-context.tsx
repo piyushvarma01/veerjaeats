@@ -1,4 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
+
+import { supabase } from "@/integrations/supabase/client";
 
 import { DELIVERY_FEE } from "./shop-data";
 
@@ -9,6 +12,7 @@ export type CartItem = {
   sizeId: string;
   sizeLabel: string;
   price: number;
+  mrp?: number;
   quantity: number;
   image: string;
 };
@@ -35,19 +39,51 @@ type CartContextValue = {
   clear: () => void;
   openCart: () => void;
   closeCart: () => void;
-  openCheckout: () => void;
+  openCheckout: () => Promise<void>;
   closeCheckout: () => void;
   placeOrder: (customerName: string, orderNumber?: string) => PlacedOrder;
   dismissOrder: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
+const STORAGE_KEY = "veerja-cart";
+const RESUME_KEY = "veerja-resume-checkout";
+
+function readSavedCart(): CartItem[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((i): i is CartItem => Boolean(i) && typeof i.key === "string" && typeof i.productId === "string" && typeof i.sizeId === "string" && typeof i.price === "number" && Number.isInteger(i.quantity) && i.quantity > 0);
+  } catch { return []; }
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isCartOpen, setCartOpen] = useState(false);
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
   const [order, setOrder] = useState<PlacedOrder | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const navigate = useNavigate();
+
+  // The cart is kept on this device so it survives sign-in and moving between pages.
+  useEffect(() => {
+    const saved = readSavedCart();
+    setItems(saved);
+    setLoaded(true);
+    if (!sessionStorage.getItem(RESUME_KEY)) return;
+    sessionStorage.removeItem(RESUME_KEY);
+    void supabase.auth.getSession().then(({ data }) => { if (data.session && saved.length) setCheckoutOpen(true); });
+  }, []);
+  useEffect(() => { if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }, [items, loaded]);
+
+  // Ordering needs an account: signed-out shoppers sign in first and come straight back to checkout.
+  const openCheckout = useCallback(async () => {
+    setCartOpen(false);
+    const { data } = await supabase.auth.getSession();
+    if (data.session) { setCheckoutOpen(true); return; }
+    sessionStorage.setItem(RESUME_KEY, "1");
+    await navigate({ to: "/auth", search: { redirect: window.location.pathname, reason: "checkout" } });
+  }, [navigate]);
 
   const addItem = useCallback((item: Omit<CartItem, "key">) => {
     const key = `${item.productId}-${item.sizeId}`;
@@ -92,10 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       clear: () => setItems([]),
       openCart: () => setCartOpen(true),
       closeCart: () => setCartOpen(false),
-      openCheckout: () => {
-        setCartOpen(false);
-        setCheckoutOpen(true);
-      },
+      openCheckout,
       closeCheckout: () => setCheckoutOpen(false),
       placeOrder: (customerName: string, confirmedOrderNumber?: string) => {
         const placed: PlacedOrder = {
@@ -111,7 +144,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       },
       dismissOrder: () => setOrder(null),
     };
-  }, [items, isCartOpen, isCheckoutOpen, order, addItem, setQuantity, removeItem]);
+  }, [items, isCartOpen, isCheckoutOpen, order, addItem, setQuantity, removeItem, openCheckout]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

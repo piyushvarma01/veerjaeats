@@ -18,4 +18,5 @@
 - [ ] Owner to enter real public contact details in Settings; WhatsApp ordering stays unavailable until a number is saved.
 
 - [x] Admin access limited to piyushkumar7157@gmail.com (owner's choice, 31 Dec 2026).
-- [ ] Dec 31 upgrade: home products, 1 L first, MRP style, menu order, reviews, login before checkout, customer accounts, cart notice, order tracking, sign-in design + logo, private admin sign-in — built; checks in progress.
+- [x] Dec 31 upgrade: home products, 1 L first, MRP style, menu order, reviews, login before checkout, customer accounts, cart notice, live order tracking, sign-in design + logo, private admin sign-in at /admin-login — built and checked.
+- [ ] Owner to set the admin password through Forgot password on the admin sign-in page; real email sign-up, Google sign-in and reset emails not yet tried end to end.
